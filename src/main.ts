@@ -13,6 +13,7 @@ import { loadCharacters } from './render/characters';
 import { loadFlats } from './render/flats';
 import { loadProps } from './render/props';
 import { loadSurfaces } from './render/surfaces';
+import { CITY_PICTURE } from './ui/pictures';
 import * as screens from './ui/screens';
 
 // Boot
@@ -21,7 +22,7 @@ import * as screens from './ui/screens';
 async function boot(): Promise<void> {
   await app.init({
     resizeTo: window,
-    background: 0x0a0c18,
+    backgroundAlpha: 0, // the night city behind it is CSS (#stage)
     antialias: true,
     resolution: Math.min(2, window.devicePixelRatio || 1),
     autoDensity: true,
@@ -31,6 +32,7 @@ async function boot(): Promise<void> {
     () => void (game.artLoaded = true),
     (e) => console.error('Sprites failed to load', e),
   );
+  $('stage').style.setProperty('--city', `url(${CITY_PICTURE})`);
   $('stage').appendChild(app.canvas);
   world.addChild(view.root);
   app.stage.addChild(world);

@@ -28,6 +28,8 @@ export class HeistView {
   detail = 1; // screen pixels per world pixel, so the cached floor stays sharp at any zoom
 
   proj: Projector = { angle: 0, cx: 0, cy: 0 };
+  /** The part of the world on screen (set by the camera), so what's off it isn't drawn. Null draws it all. */
+  onScreen: { x0: number; y0: number; x1: number; y1: number } | null = null;
   time = 0; // seconds, set by the game loop
   lastTime = 0;
 
@@ -47,6 +49,14 @@ export class HeistView {
 
   constructor() {
     this.root.addChild(this.floorBase, this.floor, this.objects, this.fx);
+  }
+
+  /** Could something standing on this tile show on screen? Leaves room for its height and its lamp. */
+  tileShows(x: number, y: number): boolean {
+    const r = this.onScreen;
+    if (!r) return true;
+    const p = project(this.proj, x + 0.5, y + 0.5);
+    return p.x > r.x0 - 100 && p.x < r.x1 + 100 && p.y > r.y0 - 60 && p.y < r.y1 + 250;
   }
 
   /** Called when the zoom settles: the cached floor is redrawn sharper or softer to match. */

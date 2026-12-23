@@ -5,7 +5,7 @@ import { DIRS, key, type Notice, SIGHT_HALF_ANGLE, type State, tileNow } from '.
 import { project } from '../iso';
 import type { HeistView } from '../view';
 import { COL } from './style';
-import { diamondOutline } from './shapes';
+import { corners, diamond, diamondOutline } from './shapes';
 
 /** A view cone: a fan of rays, each stopping at the first thing that blocks sight. */
 export function viewCone(
@@ -58,8 +58,8 @@ export function viewCone(
   if (alpha > 0)
     g.poly(pts)
       .fill({ color, alpha: alpha * pulse })
-      .stroke({ width: 2, color, alpha: 0.55, join: 'round' });
-  else g.poly(pts).stroke({ width: 1.5, color, alpha: 0.35 + Math.sin(view.time * 4) * 0.1, join: 'round' });
+      .stroke({ width: 1.2, color, alpha: 0.4, join: 'round' });
+  else g.poly(pts).stroke({ width: 1.2, color, alpha: 0.3 + Math.sin(view.time * 4) * 0.08, join: 'round' });
 }
 /** Who-noticed-what marker: a pulsing ring on the spot and a dashed line back to the guard or camera. */
 export function drawAlert(view: HeistView, g: Graphics, a: Notice): void {
@@ -82,7 +82,7 @@ export function drawAlert(view: HeistView, g: Graphics, a: Notice): void {
   g.stroke({ width: 3, color, alpha: 0.9, cap: 'round' });
   g.ellipse(from.x, from.y, 22, 11).stroke({ width: 3, color, alpha: 0.6 + 0.4 * pulse });
 }
-/** Outlines an area of tiles (only its outer edges). Dashed for guard sight in the color-blind palette. */
+/** Tints an area of tiles (by `fill`) and outlines its outer edges. Dashed for guard sight in the color-blind palette. */
 export function region(
   view: HeistView,
   g: Graphics,
@@ -90,6 +90,7 @@ export function region(
   color: number,
   width: number,
   alpha: number,
+  fill: number,
   dashed = false,
 ): void {
   if (!tiles.size) return;
@@ -106,6 +107,15 @@ export function region(
         a.y + (b.y - a.y) * t1,
       );
   };
+  // Filled in runs along each row, so a big area is a few shapes rather than one a tile.
+  if (fill)
+    for (const k of tiles) {
+      const [x, y] = k.split(',').map(Number);
+      if (tiles.has(key(x - 1, y))) continue;
+      let end = x + 1;
+      while (tiles.has(key(end, y))) end++;
+      g.poly(corners(view, x, y, end, y + 1, 0).flatMap((q) => [q.x, q.y])).fill({ color, alpha: fill });
+    }
   for (const k of tiles) {
     const [x, y] = k.split(',').map(Number);
     if (!tiles.has(key(x, y - 1))) edge(x, y, x + 1, y);
@@ -125,18 +135,19 @@ export function riskMark(
 ): void {
   const c = project(view.proj, x + 0.5, y + 0.5);
   if (r === 'seen') {
-    g.ellipse(c.x, c.y, 11, 5.5).stroke({ width: 2.5, color: COL.warn, alpha: 0.9 });
+    g.ellipse(c.x, c.y, 9, 4.5).stroke({ width: 2, color: COL.warn, alpha: 0.85 });
     return;
   }
-  const a = project(view.proj, x + 0.3, y + 0.3);
-  const b = project(view.proj, x + 0.7, y + 0.7);
-  const d = project(view.proj, x + 0.7, y + 0.3);
-  const e = project(view.proj, x + 0.3, y + 0.7);
+  diamond(view, g, x, y, 0.42, COL.danger, 0.2);
+  const a = project(view.proj, x + 0.38, y + 0.38);
+  const b = project(view.proj, x + 0.62, y + 0.62);
+  const d = project(view.proj, x + 0.62, y + 0.38);
+  const e = project(view.proj, x + 0.38, y + 0.62);
   g.moveTo(a.x, a.y)
     .lineTo(b.x, b.y)
     .moveTo(d.x, d.y)
     .lineTo(e.x, e.y)
-    .stroke({ width: 3, color: COL.danger, alpha: 0.9, cap: 'round' });
+    .stroke({ width: 2.2, color: COL.danger, alpha: 0.95, cap: 'round' });
 }
 /** A wet paw print, fading as it dries. */
 export function pawPrint(view: HeistView, g: Graphics, at: Point, fresh: number): void {

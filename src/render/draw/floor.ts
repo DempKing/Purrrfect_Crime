@@ -1,5 +1,5 @@
 // Drawing stage 1: the floor and everything painted on it (light, cones, reach outlines, the path).
-import type { Level } from '../../core/level';
+import type { Level, Tile } from '../../core/level';
 import {
   camerasActive,
   key,
@@ -15,10 +15,10 @@ import {
 import { project } from '../iso';
 import { CREAK, PLATE } from '../surfaces';
 import type { HeistView } from '../view';
-import type { Actor, Frame, Overlay } from './types';
+import { type Actor, type Frame, NEIGHBORS, type Overlay } from './types';
 import { COL, hatchVision } from './style';
-import { diamond, diamondOutline } from './shapes';
-import { floorTile, gap, grate, planks, plate } from './walls';
+import { diamond, diamondOutline, glow, poolOnTile } from './shapes';
+import { facade, floorTile, gap, grate, planks, plate, wallShadow } from './walls';
 import { belt, paint } from './furniture';
 import { decoyCard, drawAlert, keycard, pawPrint, region, riskMark, viewCone } from './overlays';
 
@@ -32,6 +32,18 @@ function floorColor(level: Level, s: State, x: number, y: number): number {
   if (t === 'squeaky') return odd ? 0x7a5634 : 0x6e4c2d;
   return odd ? COL.carpetA : COL.carpetB;
 }
+
+/** Tiles tall enough to shade the floor beside them. */
+const SHADOWING = new Set<Tile | undefined>([
+  'wall',
+  'panel',
+  'fuse',
+  'switch',
+  'door',
+  'keydoor',
+  'vault',
+  'stack',
+]);
 
 /** Draws one tile into the cached floor picture: its texture or color, then light and shade. */
 function drawCachedTile(view: HeistView, fr: Frame, level: Level, s: State, x: number, y: number): void {
@@ -60,8 +72,19 @@ function drawCachedTile(view: HeistView, fr: Frame, level: Level, s: State, x: n
   const spotlit =
     fr.spots.some((sp) => Math.hypot(x - sp.at.x, y - sp.at.y) <= sp.radius + 0.01) || fr.beam.has(key(x, y));
   const l = spotlit ? 2 : fr.light[y][x];
-  if (l === 0) diamond(view, fb, x, y, 0.5, 0x05060c, 0.55);
-  else if (l === 2) diamond(view, fb, x, y, 0.5, spotlit ? 0xfff6d8 : COL.lampGlow, spotlit ? 0.32 : 0.16);
+  if (l === 0) diamond(view, fb, x, y, 0.5, 0x080c36, 0.6);
+  else if (l === 1) diamond(view, fb, x, y, 0.5, 0x23368c, 0.2);
+  else diamond(view, fb, x, y, 0.5, spotlit ? 0xfff6d8 : COL.lampGlow, spotlit ? 0.3 : 0.1);
+  // Each lamp's pool, brightest underneath it, on the tiles it reaches.
+  if (l > 0)
+    level.lamps.forEach((lamp, i) => {
+      const reach = lamp.radius + 2.2;
+      if (s.lampsOff.includes(i) || Math.hypot(x - lamp.at.x, y - lamp.at.y) > reach) return;
+      poolOnTile(view, fb, x, y, lamp.at, reach, 0xffc56a, l === 2 ? 0.62 : 0.4);
+    });
+  // Walls ground themselves with a shadow at their foot.
+  for (const n of NEIGHBORS)
+    if (SHADOWING.has(level.tiles[y + n.y]?.[x + n.x])) wallShadow(view, fb, x, y, n.x, n.y);
 
   if (t === 'grate') grate(view, fb, x, y);
   // In the vents or rafters, the floor below goes dark.
@@ -71,6 +94,7 @@ function drawCachedTile(view: HeistView, fr: Frame, level: Level, s: State, x: n
 /** Every floor tile: the cached picture (only when it changed) plus the per-frame highlights. */
 export function drawFloor(view: HeistView, fr: Frame, level: Level, s: State, ov: Overlay): void {
   const f = fr.f;
+  if (fr.fb) facade(view, fr.fb, level);
   for (let y = 0; y < level.h; y++)
     for (let x = 0; x < level.w; x++) {
       const t = tileNow(level, s, x, y);
@@ -111,13 +135,24 @@ export function drawViewCones(view: HeistView, fr: Frame, level: Level, s: State
     if (!g || g.asleep || roboOff(s, g) || s.status !== 'playing') return;
     const range = g.kind === 'robo' ? ROBO_RANGE * s.perks.sight : SIGHT_RANGE.lit * KIND_SIGHT[g.kind];
     const alert = g.mode !== 'patrol';
-    viewCone(view, fr.f, level, s, a.x, a.y, a.facing, range, alert ? COL.danger : COL.vision, 0);
+    viewCone(
+      view,
+      fr.f,
+      level,
+      s,
+      a.x,
+      a.y,
+      a.facing,
+      range,
+      alert ? COL.danger : COL.vision,
+      alert ? 0.2 : 0.13,
+    );
   });
   for (const c of s.cameras) {
     if (!camerasActive(s, c)) continue;
     const cx = c.at.x + 0.5;
     const cy = c.at.y + 0.5;
-    viewCone(view, fr.f, level, s, cx, cy, c.sweep[c.idx], c.range, COL.camera, 0);
+    viewCone(view, fr.f, level, s, cx, cy, c.sweep[c.idx], c.range, COL.camera, 0.13);
     // Where it will point after the guards' turn.
     const next = c.sweep[(c.idx + 1) % c.sweep.length];
     if (next !== c.sweep[c.idx]) viewCone(view, fr.f, level, s, cx, cy, next, c.range, COL.camera, 0);
@@ -142,10 +177,10 @@ export function drawFloorMarks(view: HeistView, fr: Frame, s: State, ov: Overlay
   const { f, p } = fr;
 
   // Area outlines: camera sight, guard sight, then reach (yellow = 2 AP, blue = 1 AP on top).
-  region(view, f, ov.cameraVision, COL.camera, 2.5, 0.95);
-  region(view, f, ov.vision, COL.vision, 2.5, 0.95, hatchVision);
-  region(view, f, new Set([...ov.reach1, ...ov.reach2]), COL.reach2, 3, 0.95);
-  region(view, f, ov.reach1, COL.reach1, 3, 0.95);
+  region(view, f, ov.cameraVision, COL.camera, 1.8, 0.8, 0.12);
+  region(view, f, ov.vision, COL.vision, 1.8, 0.85, 0.12, hatchVision);
+  region(view, f, new Set([...ov.reach1, ...ov.reach2]), COL.reach2, 2.6, 0.95, 0);
+  region(view, f, ov.reach1, COL.reach1, 2.6, 1, 0.13);
 
   for (const d of s.decoys) decoyCard(view, f, d);
   for (const pr of s.prints) pawPrint(view, f, pr, pr.turns / PRINT_TURNS);
@@ -153,7 +188,8 @@ export function drawFloorMarks(view: HeistView, fr: Frame, s: State, ov: Overlay
   // Dots where the guards (and the rival) will step next turn.
   for (const fp of ov.footprints) {
     const sp = project(p, fp.x + 0.5, fp.y + 0.5);
-    f.circle(sp.x, sp.y, 4).fill({ color: COL.step, alpha: 0.75 });
+    f.ellipse(sp.x, sp.y, 8, 4).fill({ color: COL.vision, alpha: 0.35 });
+    f.ellipse(sp.x, sp.y, 4.5, 2.5).fill({ color: COL.step, alpha: 0.95 });
   }
   for (const fp of ov.rivalPath) {
     const sp = project(p, fp.x + 0.5, fp.y + 0.5);
@@ -161,13 +197,22 @@ export function drawFloorMarks(view: HeistView, fr: Frame, s: State, ov: Overlay
     f.circle(sp.x + 3, sp.y - 2, 3).fill({ color: COL.rival, alpha: 0.85 });
   }
 
-  // The walk to the hovered tile, colored by danger.
+  // The walk to the hovered tile, colored by danger, on a dark line so it reads on any floor.
+  if (ov.path.length > 1) {
+    ov.path.forEach((q, i) => {
+      const c = project(p, q.x + 0.5, q.y + 0.5);
+      if (i) f.lineTo(c.x, c.y);
+      else f.moveTo(c.x, c.y);
+    });
+    f.stroke({ width: 9, color: 0x0a0c2a, alpha: 0.5, cap: 'round', join: 'round' });
+  }
   for (let i = 1; i < ov.path.length; i++) {
     const a = project(p, ov.path[i - 1].x + 0.5, ov.path[i - 1].y + 0.5);
     const b = project(p, ov.path[i].x + 0.5, ov.path[i].y + 0.5);
     const d = ov.pathDanger.get(key(ov.path[i].x, ov.path[i].y)) ?? 0;
     const color = d === 2 ? COL.danger : d === 1 ? COL.warn : COL.path;
-    f.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 4, color, alpha: 0.95 });
+    f.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 4, color, alpha: 0.95, cap: 'round' });
+    f.ellipse(b.x, b.y, 7, 4).fill({ color });
   }
 
   for (const a of ov.alerts) drawAlert(view, f, a);
@@ -176,6 +221,8 @@ export function drawFloorMarks(view: HeistView, fr: Frame, s: State, ov: Overlay
   if (ov.hover) {
     const worst = Math.max(0, ...ov.pathDanger.values());
     const color = worst === 2 ? COL.danger : worst === 1 ? COL.warn : COL.path;
-    diamondOutline(view, f, ov.hover.x, ov.hover.y, color, 3.5, 0.02, 1);
+    const c = project(p, ov.hover.x + 0.5, ov.hover.y + 0.5);
+    glow(f, c.x, c.y, 62, 31, color, 0.4 + Math.sin(view.time * 5) * 0.1);
+    diamondOutline(view, f, ov.hover.x, ov.hover.y, color, 3, 0.04, 1);
   }
 }

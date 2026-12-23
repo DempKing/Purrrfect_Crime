@@ -547,6 +547,10 @@ Opera House's red curtain walls, the Customs Warehouse's corrugated metal and co
 NightClaw's gothic stone. Creaky boards and pressure plates have their own drawings (`dec_creak`,
 `dec_plate`), so they stand out from the floor around them. The table is in `src/render/surfaces.ts`.
 
+Walls that touch are drawn as one block with a dark top and a bright edge, and their faces take the light of
+the room they face, so a lit room shows on its walls. Under the floor's front edges hangs the building's
+outside, with lit windows, over the painted city (`src/render/draw/walls.ts`).
+
 ### 12.1d Lights and the camera
 
 Lamps on the map are ceiling lights: a pendant on a cord over a statue, a bust or a plant (a pedestal where it
@@ -648,14 +652,20 @@ wall at both ends), in the heist and on the planning board's floor plan alike.
 
 ### 12.3 Menus and the lair as built
 
-A Saturday-morning cartoon caper, not a noir: thick ink outlines, flat saturated color on a deep purple
-and blue night, hard comic shadows, chunky lettering (Luckiest Guy) and friendly reading type (Nunito),
-with notes in a marker hand (Patrick Hand). Results are stickers, not rubber stamps.
+Everything matches the painted key art: a midnight blue and violet city with lamplight gold. Menus and the
+HUD are dark glass panels with thin edges, the main button on any screen is gold, and things that exist in the
+story (newspapers, letters, polaroids, the planning board, the fence's booth) stay paper, felt and wood.
+Lettering is chunky (Luckiest Guy) with friendly reading type (Nunito) and notes in a marker hand (Patrick
+Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it, the colors and panels.
 
 - **Title:** the crew key art behind the logo, the line "Sneak in. Steal big. Leave nothing but a calling card.", and a menu: Continue (the game played last), New Game (the first empty slot, or pick one to replace) and Load (the three games, to load or delete). Credits in the bottom left roll up the screen; Settings in the bottom right. Esc closes the credits, the settings and the load panel.
-- **Lair:** heists as cards pinned to a green board, Leo's file, the fence's book, the lair's blueprint, the
-  letters and the front pages, each on its own colored tab.
-- **Planning board** (before a heist): a cork board with a photo of the building (the game draws the actual
+- **HUD:** Leo, the place, how lit he is and his bag in the top left; bag, help, settings, restart and leave as
+  icons in the top right; the camera pad on the right edge; the turn, the action points (gold coins) and End
+  turn in the bottom right.
+- **Lair:** the painted hideout behind it, doing better as the lair is fixed up. Heists as cards with a painting
+  of each building and its prize, Leo's file, the fence's book, the lair's blueprint, the
+  letters and the front pages, each on its own tab.
+- **Planning board** (before a heist): a felt board with a photo of the building (the game draws the actual
   level, from behind Leo), a polaroid of the prize and its value, the floor plan, sticky notes for the plan
   and the tips, a mugshot card for every guard with what they're like (and their beat, with a good Planning
   Table), the rumor about rivals, the other loot worth a look, and red string between the clues. What's on

@@ -14,15 +14,16 @@ import {
 } from '../../core/game';
 import { tileHash } from '../../core/exhibits';
 import { project } from '../iso';
-import { surface } from '../surfaces';
+import { flat, PILLAR_FLATS } from '../flats';
 import { prop } from '../props';
 import { lootPicture } from '../characters';
 import type { HeistView } from '../view';
 import type { Actor, Drawable, Frame } from './types';
-import { COL, LOOT_COLORS, RAFTER_Z, STUB_H, WALL_H } from './style';
-import { nearOuterWall, prism, tintColor } from './shapes';
-import { controlBox, door, keydoor, vault, wallDecor, wire, glass } from './walls';
+import { LOOT_COLORS, RAFTER_Z, STUB_H, WALL_H } from './style';
+import { nearOuterWall, tintColor } from './shapes';
+import { controlBox, door, keydoor, vault, wallBlock, wallDecor, wire, glass } from './walls';
 import {
+  column,
   crate,
   crateStack,
   desk,
@@ -33,38 +34,56 @@ import {
   ladder,
   plinth,
   safe,
+  seat,
+  slotMachine,
+  standingFlat,
 } from './furniture';
 import { camera, drawLamp, exitSign, laser, lightSwitch } from './lights';
 import { drawGuard, drawLeo, drawNightClaw, drawRival, drawRobo, sprite, zzz } from './characters';
 
 const WALLISH: Tile[] = ['wall', 'pillar', 'stack', 'door', 'keydoor', 'vault', 'panel', 'fuse', 'switch'];
+/** The ones drawn as joined-up wall. */
+const PLAIN_WALLS: Tile[] = ['wall', 'panel', 'fuse', 'switch'];
 
-/** Walls, pillars, doors and control boxes. Walls in front of Leo (or the rival) drop to stubs. */
-function wallItem(
+/** How tall a wall-like tile is drawn: walls in front of Leo (or the rival) drop to stubs. */
+function wallHeight(
   view: HeistView,
   fr: Frame,
+  level: Level,
+  x: number,
+  y: number,
+  t: Tile,
+  leo: Actor,
+  rival: Actor | undefined,
+): number {
+  if (t === 'panel' || t === 'fuse') return WALL_H; // control boxes always stay full height
+  const d = project(fr.p, x + 0.5, y + 0.5).depth;
+  const hides = (a: Actor, reach: number) =>
+    Math.hypot(x + 0.5 - a.x, y + 0.5 - a.y) < reach && d > project(fr.p, a.x, a.y).depth + 0.2;
+  const low =
+    fr.inVent ||
+    fr.inRafters ||
+    hides(leo, 3.6) ||
+    (!!rival && hides(rival, 2.6)) ||
+    nearOuterWall(view, level, x, y);
+  return low ? STUB_H : WALL_H;
+}
+
+/** Walls, pillars, doors and control boxes. `heights` holds how tall each plain wall is this frame. */
+function wallItem(
+  view: HeistView,
   level: Level,
   s: State,
   x: number,
   y: number,
   t: Tile,
   d: number,
-  leo: Actor,
-  rival: Actor | undefined,
-  rivalIn: boolean,
+  height: number,
+  heights: number[][],
   items: Drawable[],
 ): void {
   const k = key(x, y);
-  const box = t === 'panel' || t === 'fuse'; // control boxes always stay full height
-  const rivalDepth = rival ? project(fr.p, rival.x, rival.y).depth : 0;
-  const near =
-    !box &&
-    (fr.inVent ||
-      fr.inRafters ||
-      (Math.hypot(x + 0.5 - leo.x, y + 0.5 - leo.y) < 3.6 && d > fr.leoDepth + 0.2) ||
-      (rivalIn && Math.hypot(x + 0.5 - rival!.x, y + 0.5 - rival!.y) < 2.6 && d > rivalDepth + 0.2) ||
-      nearOuterWall(view, level, x, y));
-  const h = near ? STUB_H : t === 'pillar' ? WALL_H - 6 : WALL_H;
+  const near = height === STUB_H;
   const a = near ? 0.75 : 1;
   const add = (draw: Drawable['draw']) => items.push({ depth: d, draw });
 
@@ -88,9 +107,12 @@ function wallItem(
           tintColor(view, x, y),
         ),
     );
-  } else if (t === 'pillar')
-    add((g) => prism(view, g, x + 0.22, y + 0.22, x + 0.78, y + 0.78, h, 0xe6e0d0, COL.pillar, 0x948f82, a));
-  else if (t === 'door') add((g) => door(view, g, x, y, near ? STUB_H : WALL_H - 10, a, s.picks[k] ?? 0));
+  } else if (t === 'pillar') {
+    const other = PILLAR_FLATS[level.def.id];
+    if (other && flat(other))
+      add((g) => standingFlat(view, g, other, x, y, tintColor(view, x, y), near ? 0.35 : 1));
+    else add((g) => column(view, g, x, y, near ? STUB_H : WALL_H - 4, a));
+  } else if (t === 'door') add((g) => door(view, g, x, y, near ? STUB_H : WALL_H - 10, a, s.picks[k] ?? 0));
   else if (t === 'keydoor')
     add((g) => keydoor(view, g, x, y, near ? STUB_H : WALL_H - 10, a, s.card === 'leo' || s.perks.masterKey));
   else if (t === 'vault')
@@ -98,14 +120,14 @@ function wallItem(
   else
     add((g) => {
       // A plain wall block (also under light switches and control boxes).
-      const top = t === 'switch' ? 0xe6e0d0 : surface(view.look.wall.tex) ? view.look.wall.top : COL.wallTop;
-      prism(view, g, x, y, x + 1, y + 1, h, top, COL.wallA, COL.wallB, a, 0, view.look.wall);
-      if (box) controlBox(view, g, level, s, x, y, t, t === 'panel' ? s.camerasOff : s.lasersOff);
+      wallBlock(view, g, x, y, height, a, (nx, ny) => heights[ny]?.[nx] ?? 0);
+      if (t === 'panel' || t === 'fuse')
+        controlBox(view, g, level, s, x, y, t, t === 'panel' ? s.camerasOff : s.lasersOff);
       if (t === 'switch') {
         const off = (level.def.switches ?? []).some(
           (w) => w.at.x === x && w.at.y === y && w.lamps.some((i) => s.lampsOff.includes(i)),
         );
-        lightSwitch(view, g, x, y, h, off);
+        lightSwitch(view, g, x, y, height, off);
       }
     });
 }
@@ -147,7 +169,7 @@ function fixtureItem(
     const open = s.smashed.includes(k) || (li >= 0 && lootGone(s, li));
     add((g) => safe(view, g, level, x, y, open, s.picks[k] ?? 0, s.perks.safeCracks));
   } else if (t === 'seat')
-    add((g) => prism(view, g, x + 0.08, y + 0.2, x + 0.92, y + 0.8, 20, 0x9c2a3a, 0x7a1f2c, 0x5e1722, 1));
+    add((g) => (level.def.id === 'l21-casino' ? slotMachine(view, g, x, y) : seat(view, g, x, y)));
   else if (t === 'ladder') add((g) => ladder(view, g, x, y), d + 0.2);
   else if (t === 'wire') add((g) => wire(view, g, level, x, y));
   else if (t === 'glass') add((g) => glass(view, g, level, x, y));
@@ -173,11 +195,18 @@ export function standingItems(
   const items: Drawable[] = [];
   const rivalIn = !!rival && !!s.rival && (s.rival.phase === 'in' || s.rival.phase === 'leaving');
   const lasersOn = lasersActive(level, s);
+  // Heights first: a wall block needs its neighbors' to know which of its faces show.
+  const tiles = level.tiles.map((row, y) => row.map((_, x) => tileNow(level, s, x, y)));
+  const height = (x: number, y: number) =>
+    wallHeight(view, fr, level, x, y, tiles[y][x], leo, rivalIn ? rival : undefined);
+  const heights = tiles.map((row, y) => row.map((t, x) => (PLAIN_WALLS.includes(t) ? height(x, y) : 0)));
   for (let y = 0; y < level.h; y++)
     for (let x = 0; x < level.w; x++) {
-      const t = tileNow(level, s, x, y);
+      if (!view.tileShows(x, y)) continue;
+      const t = tiles[y][x];
       const d = project(fr.p, x + 0.5, y + 0.5).depth;
-      if (WALLISH.includes(t)) wallItem(view, fr, level, s, x, y, t, d, leo, rival, rivalIn, items);
+      if (WALLISH.includes(t))
+        wallItem(view, level, s, x, y, t, d, heights[y][x] || height(x, y), heights, items);
       fixtureItem(view, fr, level, s, x, y, t, d, lasersOn, items);
     }
   return items;

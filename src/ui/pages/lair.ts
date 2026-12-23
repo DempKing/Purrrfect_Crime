@@ -28,7 +28,7 @@ import {
 import { challengeProgress, hasLetter, LETTERS } from '../../meta/letters';
 import { allLoot } from '../../core/exhibits';
 import { RIVALS } from '../../core/game';
-import { portrait } from '../pictures';
+import { hideoutPicture, landmark, portrait } from '../pictures';
 import { ACHIEVEMENTS } from '../../meta/achievements';
 import { lootPictureUrl } from '../../render/characters';
 import { MASTHEAD } from '../../meta/newspaper';
@@ -74,12 +74,11 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     const i = cb.jobs.indexOf(def);
     const rec = p.records[def.id];
     const center = def.loot.find((l) => def.map[l.at.y][l.at.x] === 'G');
-    const t = tilt(def.id);
     if (!unlocked(i))
-      return `<article class="job locked" style="--tilt:${t}deg"><span class="pin"></span><h3>${esc(def.name)}</h3><p class="typed">${def.finale ? 'NightClaw will write when his challenge is done.' : `Clear ${esc(cb.jobs[i - 1].name)} first.`}</p></article>`;
+      return `<article class="job locked"><div class="job-art"><img src="${landmark(def.id)}" alt=""></div><h3>${esc(def.name)}</h3><p class="typed">${def.finale ? 'NightClaw will write when his challenge is done.' : `Clear ${esc(cb.jobs[i - 1].name)} first.`}</p></article>`;
     const rumor = p.rivals[def.id] && p.rooms.planning >= 1 ? p.rivals[def.id]! : null;
-    return `<article class="job" style="--tilt:${t}deg">
-        <span class="pin"></span>
+    return `<article class="job">
+        <div class="job-art"><img src="${landmark(def.id)}" alt="">${center ? `<span class="job-prize${rec?.centerpiece ? ' taken' : ''}" title="The prize: ${esc(center.name)}"><img src="${lootPictureUrl(center.name, center.category)}" alt=""></span>` : ''}</div>
         ${rec ? `<span class="stamp ${rec.flawless ? 'blue' : ''}">${rec.flawless ? 'Flawless' : 'Cleared'}</span>` : '<span class="stamp new">New</span>'}
         <h3>${esc(def.name)}</h3>
         <p class="objective">${esc(def.objective)}</p>
@@ -108,7 +107,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
       .filter((d) => d.levels.some((l) => unlocked(cb.jobs.indexOf(l))))
       .map(
         (d) =>
-          `<section class="district-board"><h2 class="section district" style="--tilt:${tilt(d.id, 2)}deg">${esc(d.name)}</h2><div class="cards">${d.levels.map(job).join('')}</div></section>`,
+          `<section class="district-board"><h2 class="section district">${esc(d.name)} <span class="district-count">${d.levels.filter((l) => p.records[l.id]).length} of ${d.levels.length} pulled off</span></h2><div class="cards">${d.levels.map(job).join('')}</div></section>`,
       )
       .join('');
 
@@ -229,7 +228,10 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     ? `<h2 class="section">Letters</h2><div class="envelopes">${p.letters.map((l, i) => `<button class="paper-link envelope" data-letter="${i}" style="--tilt:${tilt(`letter${i}`, 2)}deg"><span class="small">Day ${l.day}</span><b>Letter ${l.id}: ${esc(LETTERS[l.id].title)}</b>${SEAL_SVG}</button>`).join('')}</div>`
     : '';
   const lairTab = `
-    <p class="blueprint-title">Plans for the lair <span>every upgrade fixes the building up a little more</span></p>
+    <div class="blueprint-head">
+      <figure class="polaroid" aria-hidden="true">${lairSvg(lairCondition(p), p.rooms.mailbox > 0)}<figcaption>Home sweet hideout</figcaption></figure>
+      <p class="blueprint-title">Plans for the lair <span>every upgrade fixes the building up a little more</span></p>
+    </div>
     <div class="ups">${rooms}</div>
     ${letters}
     ${p.rooms.trophy ? `<h2 class="section">Trophy Room</h2>${trophies ? `<ul class="trophies">${trophies}</ul>` : '<p class="small">Empty shelves, waiting for centerpieces.</p>'}` : ''}`;
@@ -249,18 +251,20 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     papers: 'Front pages',
   };
   const el = show(
-    `<div class="lair">
+    `<div class="lair-bg" style="background-image:url(${hideoutPicture(lairCondition(p))})"></div>
+    <div class="lair">
       <header class="lair-head">
-        <figure class="polaroid" aria-hidden="true">${lairSvg(lairCondition(p), p.rooms.mailbox > 0)}<figcaption>Home sweet hideout</figcaption></figure>
+        <span class="level-ring" style="--xp:${Math.min(100, (into / need) * 100)}%"><img src="${portrait('leo')}" alt=""><b title="Leo’s level">${lvl}</b></span>
         <div class="lair-id">
           <h1 class="nameplate">Leo’s Lair</h1>
           ${p.legendary ? '<span class="badge legend stamp blue">Legendary</span>' : ''}
-          <dl class="lair-stats typed">
-            <dt>Level</dt><dd>${lvl} <span class="xpbar small-bar"><span style="width:${Math.min(100, (into / need) * 100)}%"></span></span> <span class="small">${into}/${need} XP</span></dd>
-            <dt>Catnip</dt><dd>${catnip(p.catnip)}</dd>
-            <dt>Day</dt><dd>${p.day} · ${p.heists} heist${p.heists === 1 ? '' : 's'}</dd>
-          </dl>
+          <span class="lair-xp">Level ${lvl} · ${into.toLocaleString('en-US')} of ${need.toLocaleString('en-US')} XP to level ${lvl + 1}</span>
         </div>
+        <dl class="lair-stats">
+          <div><dt>Catnip</dt><dd>${catnip(p.catnip)}</dd></div>
+          <div><dt>Day</dt><dd>${p.day}</dd></div>
+          <div><dt>Heists</dt><dd>${p.heists}</dd></div>
+        </dl>
         <div class="lair-buttons"><button id="lair-settings" class="quiet" title="Sound, speed, accessibility">Settings</button><button id="lair-quit" class="quiet" title="Back to the title screen">Save &amp; quit</button></div>
       </header>
       <nav class="tabs" role="tablist">

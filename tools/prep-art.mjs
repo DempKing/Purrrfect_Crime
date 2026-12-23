@@ -316,6 +316,33 @@ const PICTURES = [
   ['spr_tank', 260],
   ['spr_tanktall', 260],
   ['spr_statue', 240],
+  ['spr_tree', 260],
+  ['spr_shelf', 230],
+  // The lair's room, which fills out as it's fixed up.
+  ['hideout_solo', 1280],
+  ['hideout', 1280],
+  ['hideout_crew', 1280],
+  // The night city behind a heist: stored small, so it's soft and out of focus when it fills the window.
+  ['story_tower', 512],
+  // A landmark for each heist's card (src/ui/pictures.ts).
+  ...[
+    'aquarium',
+    'cafe',
+    'fish',
+    'lab',
+    'lair_bell',
+    'lair_gate',
+    'lair_gears',
+    'lair_hall',
+    'lair_spire',
+    'manor',
+    'museum',
+    'opera',
+    'toy',
+    'warehouse',
+  ].map((l) => [`lm_${l}`, 260]),
+  ['big_museum', 340],
+  ['big_fish', 340],
 ];
 mkdirSync(join(root, 'art/sprites/pics'), { recursive: true });
 for (const [name, size] of PICTURES) {

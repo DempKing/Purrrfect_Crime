@@ -3,6 +3,20 @@ export const WALL_H = 84;
 export const STUB_H = 12;
 /** How high the rafters are. */
 export const RAFTER_Z = 92;
+/** How high the building stands above the street, under the floor. */
+export const FACADE_H = 64;
+/** Blends two colors: `k` = 0 is all `a`, 1 is all `b`. */
+export function mix(a: number, b: number, k: number): number {
+  const ch = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+/** Multiplies two colors, as light falling on paint. */
+export function shade(color: number, light: number): number {
+  const ch = (s: number) => Math.round((((color >> s) & 255) * ((light >> s) & 255)) / 255) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+/** What each light level (dark, dim, lit) does to a wall or a thing standing there. */
+export const LIGHT_ON_WALL = [0x767fbe, 0xb9bfe6, 0xffefd2];
 /** All the colors used for drawing. */
 export const COL = {
   carpetA: 0x4a2a3c,

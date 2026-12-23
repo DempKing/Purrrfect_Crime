@@ -6,6 +6,7 @@ import { DIRS, type Guard, type RivalId, RIVALS } from '../../core/game';
 import { frameFor, prop, type PropName } from '../props';
 import type { HeistView } from '../view';
 import { type Actor } from './types';
+import { glow } from './shapes';
 import { COL } from './style';
 import { mark } from './overlays';
 
@@ -28,6 +29,7 @@ export function figure(
     off?: boolean;
     scale?: number;
     flashlight?: boolean;
+    aura?: number; // the color of a soft glow behind them, so they stand out from a dark floor
   } = {},
 ): { x: number; top: number } | null {
   const still = charFrame(name, 'idle');
@@ -140,6 +142,8 @@ export function figure(
     const c = at(1.6, 0);
     g.ellipse(c.x, c.y, 26, 13).fill({ color: 0xfff1b8, alpha: 0.07 });
   }
+  if (o.aura !== undefined)
+    glow(g, s.x + dx, by - fr.h * sy * 0.5, 46 * scale, 50 * scale, o.aura, 0.4 * alpha);
   const m = new Matrix()
     .scale(-dir * sx * scale, sy * scale)
     .rotate(lean * dir)
@@ -161,7 +165,7 @@ export function figure(
 /** Characters are a little darker in the dark, so you can see who's in shadow. */
 export function actorTint(view: HeistView, a: Actor, leo = false): number {
   const l = view.light[Math.floor(a.y)]?.[Math.floor(a.x)] ?? 1;
-  return l === 0 ? (leo ? 0x8c93b8 : 0x8a90aa) : l === 1 ? 0xeeeef4 : 0xffffff;
+  return l === 0 ? (leo ? 0xc2caff : 0xb0b6de) : l === 1 ? 0xeeeef8 : 0xffffff;
 }
 /** Draws a baked 3D sprite at x,y (z px up, turned `turn` radians). False until the sprites load. */
 export function sprite(
@@ -229,6 +233,7 @@ export function drawLeo(view: HeistView, g: Graphics, a: Actor, inVent: boolean,
     crawl: inVent,
     tint: actorTint(view, a, true),
     hide: view.leoHide,
+    aura: 0x86a4ff,
   });
 }
 /** A rival thief, with a name tag and the prize if they have it. */
@@ -267,6 +272,7 @@ export function drawGuard(view: HeistView, g: Graphics, a: Actor, guard: Guard, 
     tint: actorTint(view, a),
     scale: guard.kind === 'captain' ? 1.12 : 1,
     flashlight: false,
+    aura: guard.asleep ? undefined : 0xff9a7a,
   });
   if (!r) return;
   if (guard.kind === 'captain') {

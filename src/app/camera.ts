@@ -121,4 +121,10 @@ export function fit(dt = 0): void {
   world.scale.set(scale);
   view.setDetail(scale * app.renderer.resolution);
   world.position.set(w / 2 - cx * scale, top + (h - top - bottom) / 2 - cy * scale);
+  view.onScreen = {
+    x0: -world.position.x / scale,
+    y0: -world.position.y / scale,
+    x1: (w - world.position.x) / scale,
+    y1: (h - world.position.y) / scale,
+  };
 }

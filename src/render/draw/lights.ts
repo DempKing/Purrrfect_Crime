@@ -4,6 +4,7 @@ import { project, screenDir } from '../iso';
 import { laserAxis, type Level, type Point } from '../../core/level';
 import { beaconFacing, DIRS, type State } from '../../core/game';
 import type { HeistView } from '../view';
+import { glow } from './shapes';
 import { COL, WALL_H } from './style';
 import { sprite } from './characters';
 
@@ -26,10 +27,19 @@ export function ceilingLight(
     // The beam: a soft cone down to the floor, or onto the case.
     const foot = project(view.proj, x + 0.5, y + 0.5, pendant ? 0 : 34);
     const r = pendant ? 42 : 22;
-    g.poly([shade.x - 5, shade.y + 3, shade.x + 5, shade.y + 3, foot.x + r, foot.y, foot.x - r, foot.y]).fill(
-      { color: 0xffe9b8, alpha: pendant ? 0.07 : 0.06 },
-    );
-    g.ellipse(foot.x, foot.y, r, r / 2).fill({ color: 0xffe9b8, alpha: pendant ? 0.08 : 0.1 });
+    // Three nested cones, so the beam is brightest down its middle.
+    for (const k of [1, 0.66, 0.34])
+      g.poly([
+        shade.x - 5 * k,
+        shade.y + 3,
+        shade.x + 5 * k,
+        shade.y + 3,
+        foot.x + r * k,
+        foot.y,
+        foot.x - r * k,
+        foot.y,
+      ]).fill({ color: 0xffe3a0, alpha: pendant ? 0.05 : 0.035 });
+    glow(g, foot.x, foot.y, r * 1.5, r * 0.75, 0xffe3a0, pendant ? 0.3 : 0.2);
   }
   if (pendant) {
     g.poly([
@@ -45,11 +55,7 @@ export function ceilingLight(
       .fill({ color: 0x2a2a30 })
       .stroke({ width: 1, color: 0xc9a24a, alpha: 0.8 });
     g.ellipse(shade.x, shade.y + 3, 10, 3).fill({ color: on ? 0xfff1c0 : 0x4a4a50 });
-    if (on)
-      g.circle(shade.x, shade.y + 4, 16).fill({
-        color: COL.lampGlow,
-        alpha: 0.14 + Math.sin(view.time * 3 + x) * 0.02,
-      });
+    if (on) glow(g, shade.x, shade.y + 4, 38, 32, COL.lampGlow, 0.6 + Math.sin(view.time * 3 + x) * 0.05);
   } else {
     g.roundRect(shade.x - 4, shade.y - 6, 8, 9, 2)
       .fill({ color: 0x1c1c22 })
@@ -79,8 +85,14 @@ export function laser(view: HeistView, g: Graphics, level: Level, x: number, y: 
     const a = across ? project(view.proj, x, y + 0.5, z) : project(view.proj, x + 0.5, y, z);
     const b = across ? project(view.proj, x + 1, y + 0.5, z) : project(view.proj, x + 0.5, y + 1, z);
     if (on) {
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 5, color: COL.laser, alpha: 0.25 });
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.8, color: 0xff8080, alpha: 0.95 });
+      const hum = 0.2 + Math.sin(view.time * 9 + z) * 0.05;
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ width: 11, color: COL.laser, alpha: hum * 0.6 });
+      g.moveTo(a.x, a.y)
+        .lineTo(b.x, b.y)
+        .stroke({ width: 5, color: COL.laser, alpha: hum * 1.6 });
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 1.8, color: 0xffc4c4, alpha: 0.95 });
     } else
       for (let i = 0; i < 4; i++) {
         const t0 = i / 4;
@@ -94,9 +106,12 @@ export function laser(view: HeistView, g: Graphics, level: Level, x: number, y: 
 /** The green exit sign over the exit. */
 export function exitSign(view: HeistView, g: Graphics, x: number, y: number): void {
   const sp = project(view.proj, x + 0.5, y + 0.5, 70);
+  const floor = project(view.proj, x + 0.5, y + 0.5);
+  glow(g, floor.x, floor.y, 80, 40, 0x3dffa8, 0.42 + Math.sin(view.time * 2.4) * 0.1);
+  glow(g, sp.x, sp.y, 48, 34, 0x3dffa8, 0.4);
   g.roundRect(sp.x - 22, sp.y - 10, 44, 20, 4)
-    .fill({ color: 0x1f6b49 })
-    .stroke({ width: 2, color: 0x9ff0c8 });
+    .fill({ color: 0x12915c })
+    .stroke({ width: 2, color: 0xb8ffdd });
   g.moveTo(sp.x - 10, sp.y)
     .lineTo(sp.x + 8, sp.y)
     .moveTo(sp.x + 2, sp.y - 6)
@@ -121,7 +136,10 @@ export function camera(view: HeistView, g: Graphics, at: Point, facing: number, 
       off ? 0x6a6e7a : 0xffffff,
     )
   ) {
-    if (!off && Math.sin(view.time * 5) > 0) g.circle(sp.x, sp.y - 2, 2.5).fill({ color: 0xff3b30 });
+    if (!off && Math.sin(view.time * 5) > 0) {
+      glow(g, sp.x, sp.y - 2, 13, 13, 0xff3b30, 0.8);
+      g.circle(sp.x, sp.y - 2, 2.5).fill({ color: 0xff8a80 });
+    }
     return;
   }
   g.roundRect(sp.x - 9, sp.y - 6, 18, 12, 3)

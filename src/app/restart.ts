@@ -12,12 +12,10 @@ export function askRestart(): void {
   if (game.state.status !== 'playing' || performance.now() < game.restartArmed) return restart();
   game.restartArmed = performance.now() + 3000;
   const b = $('restart');
-  b.textContent = 'Really restart?';
   b.classList.add('armed');
   say('Press R (or Restart) again to start the heist over.');
   window.setTimeout(() => {
     if (performance.now() >= game.restartArmed) {
-      b.textContent = 'Restart';
       b.classList.remove('armed');
     }
   }, 3050);
@@ -25,7 +23,6 @@ export function askRestart(): void {
 /** Starts the current heist again from the beginning. */
 export function restart(): void {
   game.restartArmed = 0;
-  $('restart').textContent = 'Restart';
   $('restart').classList.remove('armed');
   game.lastHaul = 0;
   closeLootMenu();

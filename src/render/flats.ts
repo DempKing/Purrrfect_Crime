@@ -15,6 +15,8 @@ import spr_window from '../../art/sprites/pics/spr_window.webp';
 import spr_tank from '../../art/sprites/pics/spr_tank.webp';
 import spr_tanktall from '../../art/sprites/pics/spr_tanktall.webp';
 import spr_statue from '../../art/sprites/pics/spr_statue.webp';
+import spr_tree from '../../art/sprites/pics/spr_tree.webp';
+import spr_shelf from '../../art/sprites/pics/spr_shelf.webp';
 
 /** Picture files for the flat pictures. */
 const FILES = {
@@ -32,6 +34,8 @@ const FILES = {
   spr_tank,
   spr_tanktall,
   spr_statue,
+  spr_tree,
+  spr_shelf,
 };
 export type FlatName = keyof typeof FILES;
 
@@ -56,6 +60,15 @@ export const STANDING_FLATS: Partial<Record<FlatName, number>> = {
   spr_tank: 84,
   spr_tanktall: 116,
   spr_statue: 96,
+  spr_tree: 112,
+  spr_shelf: 92,
+};
+
+/** Heists whose pillars are something else: trees on the roof garden, jellyfish columns, warehouse shelves. */
+export const PILLAR_FLATS: Record<string, FlatName> = {
+  'l11-sky-garden': 'spr_tree',
+  'l15-customs': 'spr_shelf',
+  'l19-aquarium': 'spr_tanktall',
 };
 
 const textures = new Map<FlatName, Texture>();

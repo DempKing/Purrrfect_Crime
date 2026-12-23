@@ -58,8 +58,8 @@ node tests/e2e.mjs # plays the built game in a headless browser (needs Playwrigh
 src/core/      the rules, with no drawing: level parsing, movement and action points, guard sight
                and patrols, the turn order, and a solver that searches every way a heist can go
 src/levels/    level maps (text grids) and guard routes
-src/render/    PixiJS isometric renderer: projection, rotating camera, gray-box art
-src/ui/        the menus, lair, planning board and reports (a cartoon caper look: see design §12.3)
+src/render/    PixiJS isometric renderer: projection, rotating camera, floors, walls and lights
+src/ui/        the menus, lair, planning board and reports (a midnight city look: see design §12.3)
 src/main.ts    input, animation, turn flow and the HUD
 tests/         unit tests (npm test) and the browser playthrough (tests/e2e.mjs)
 ```

@@ -1,5 +1,6 @@
 // Mouse, touch, keyboard and the HUD's buttons: what each one does.
 import { actionForKey, type KeyAction } from '../controls';
+import { portrait } from '../ui/pictures';
 import * as screens from '../ui/screens';
 import { cancelTargeting } from './actions';
 import { quit } from './between';
@@ -62,12 +63,12 @@ export function bindButtons(): void {
   $('inventory').addEventListener('click', () => toggleBag());
   // The heist's toolbar buttons let go of keyboard focus once clicked: Space and Enter belong to the heist
   // (end the turn, act), and must never press a button that was clicked earlier.
-  document
-    .querySelector('.hud .buttons')
-    ?.addEventListener('click', (e) => (e.target as HTMLElement).closest('button')?.blur());
+  for (const bar of document.querySelectorAll('.hud .buttons, .camera-pad, .turn-dock'))
+    bar.addEventListener('click', (e) => (e.target as HTMLElement).closest('button')?.blur());
   $('again').addEventListener('click', restart);
   $('quit').addEventListener('click', quit);
   $('quit2').addEventListener('click', quit);
+  ($('hud-face') as HTMLImageElement).src = portrait('leo');
   $('narrator-face').innerHTML = screens.NARRATOR_SVG;
   $('narrator-ok').addEventListener('click', () => {
     if (!game.tutorial) return;
