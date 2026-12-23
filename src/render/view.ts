@@ -9,6 +9,7 @@ import { type Look, lookFor, surface } from './surfaces';
 import type { Actor, Frame, Overlay, Ripple } from './draw/types';
 import { drawFloor, drawFloorMarks, drawLayerPlan, drawViewCones } from './draw/floor';
 import { cameraItems, characterItems, droppedLoot, standingItems } from './draw/standing';
+import { closeStage, openStage } from './models/stage';
 import { drawEffects, drawSpotlights } from './draw/effects';
 
 export type { Actor, Gait, Overlay, Ripple } from './draw/types';
@@ -79,6 +80,7 @@ export class HeistView {
     rival?: Actor,
   ): void {
     const fr = this.beginFrame(level, s, leo);
+    openStage(guards.filter((a) => this.tileShows(Math.floor(a.x), Math.floor(a.y))).length + 2, this.detail);
 
     // 1. The floor and the marks on it.
     drawFloor(this, fr, level, s, ov);
@@ -92,6 +94,7 @@ export class HeistView {
     items.push(...cameraItems(this, fr, s), ...characterItems(this, fr, level, s, leo, guards, rival));
     items.sort((a, b) => a.depth - b.depth);
     for (const it of items) it.draw(fr.o);
+    closeStage();
 
     // 3. Effects on top.
     drawEffects(this, fr, level, s, leo, ripples);

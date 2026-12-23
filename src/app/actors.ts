@@ -12,7 +12,16 @@ export const rival: Actor = { x: 0, y: 0, facing: 0, bob: 0 };
 export function syncActors(): void {
   leo.x = game.state.leo.x + 0.5;
   leo.y = game.state.leo.y + 0.5;
-  game.guards = game.state.guards.map((g) => ({ x: g.x + 0.5, y: g.y + 0.5, facing: g.facing, bob: 0 }));
+  // The same actor carries on from turn to turn, so their moves flow into each other.
+  game.guards = game.state.guards.map((g, i) =>
+    Object.assign(game.guards[i] ?? {}, {
+      x: g.x + 0.5,
+      y: g.y + 0.5,
+      facing: g.facing,
+      bob: 0,
+      gait: undefined,
+    }),
+  );
   if (game.state.rival) {
     rival.x = game.state.rival.x + 0.5;
     rival.y = game.state.rival.y + 0.5;

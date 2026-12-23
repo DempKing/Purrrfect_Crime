@@ -1,4 +1,5 @@
 // The lair: heists, Leo's skills, the black market, rooms and old papers.
+import { mountLeo } from '../leo3d';
 import { type LevelDef, the } from '../../core/level';
 import {
   type Attribute,
@@ -140,7 +141,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     .join('');
   const leo = `
     <div class="dossier-head">
-      <div class="mugshot"><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot"><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
+      <div class="mugshot leo-3d"><canvas id="leo-3d" width="420" height="500" role="img" aria-label="Leo Tuxedo, in 3D. Drag to turn him."></canvas><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot" hidden><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
       <dl class="typed facts-sheet">
         <dt>Subject</dt><dd>Leo Tuxedo</dd>
         <dt>Known as</dt><dd>${p.legendary ? 'Legendary' : 'The tuxedo cat'}</dd>
@@ -308,6 +309,12 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
   on(el, '[data-letter]', (e) => cb.onLetter(Number((e.currentTarget as HTMLElement).dataset.letter)));
   on(el, '#lair-quit', cb.onQuit);
   on(el, '#lair-settings', cb.onSettings);
+  const canvas = el.querySelector<HTMLCanvasElement>('#leo-3d');
+  if (canvas && !mountLeo(canvas, 0.6, document.body.classList.contains('reduce-motion'))) {
+    // No 3D here: show his portrait.
+    canvas.hidden = true;
+    el.querySelector<HTMLImageElement>('.leo-3d img')!.hidden = false;
+  }
 }
 /** The lair picture, which looks better as rooms are built. */
 function lairSvg(condition: number, mailbox: boolean): string {

@@ -3,6 +3,7 @@ import type { Graphics } from 'pixi.js';
 import type { Point } from '../../core/level';
 import type { Notice } from '../../core/game';
 import type { Projector } from '../iso';
+import type { Job } from '../models/pose';
 
 /** What the game wants highlighted on the map this frame. */
 export interface Overlay {
@@ -33,6 +34,7 @@ export interface Actor {
   phase?: number; // steps walked so far, for the stride
   leapT?: number; // 0..1 through a pounce
   work?: number; // 1 just after Leo uses his paws, easing back to 0
+  job?: Job; // what he's using them for
   flip?: boolean; // facing right on screen (the drawings face left)
 }
 

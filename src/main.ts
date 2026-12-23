@@ -10,6 +10,7 @@ import { bindButtons, bindKeyboard, bindPointer } from './app/input';
 import { tick } from './app/loop';
 import { installTestHook } from './app/testHook';
 import { loadCharacters } from './render/characters';
+import { buildModels } from './render/models/stage';
 import { loadFlats } from './render/flats';
 import { loadProps } from './render/props';
 import { loadSurfaces } from './render/surfaces';
@@ -29,7 +30,10 @@ async function boot(): Promise<void> {
   });
   screens.setScreenSound((n) => sound.play(n));
   game.artReady = Promise.all([loadProps(), loadCharacters(), loadSurfaces(), loadFlats()]).then(
-    () => void (game.artLoaded = true),
+    () => {
+      game.artLoaded = true;
+      buildModels();
+    },
     (e) => console.error('Sprites failed to load', e),
   );
   $('stage').style.setProperty('--city', `url(${CITY_PICTURE})`);

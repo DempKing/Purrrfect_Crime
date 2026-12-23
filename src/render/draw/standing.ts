@@ -11,6 +11,7 @@ import {
   roboOff,
   type State,
   tileNow,
+  inventoryUsed,
 } from '../../core/game';
 import { tileHash } from '../../core/exhibits';
 import { project } from '../iso';
@@ -274,17 +275,25 @@ export function characterItems(
       draw: (g) => {
         const gait = leo.gait;
         if (climbing) leo.gait = 'climb';
-        drawLeo(view, g, leo, fr.inVent, view.leoLift);
+        drawLeo(view, g, leo, {
+          inVent: fr.inVent,
+          lift: view.leoLift,
+          load: inventoryUsed(level, s) / Math.max(1, s.perks.spaces),
+          mood: s.status === 'caught' ? 'caught' : s.status === 'escaped' ? 'won' : '',
+        });
         leo.gait = gait;
         if (s.napTurns > 0) zzz(view, g, leo);
       },
     });
 
+  // Only the characters on screen are drawn.
+  const shows = (a: Actor) => view.tileShows(Math.floor(a.x), Math.floor(a.y));
   const r = s.rival;
-  if (rival && r && (r.phase === 'in' || r.phase === 'leaving'))
+  if (rival && r && (r.phase === 'in' || r.phase === 'leaving') && shows(rival))
     items.push({ depth: at(rival), draw: (g) => drawRival(view, g, rival, r.id, r.prize) });
 
   guards.forEach((a, i) => {
+    if (!shows(a)) return;
     const g0 = s.guards[i];
     const caughtLeo = s.status === 'caught' && s.caughtBy === g0.name;
     items.push({

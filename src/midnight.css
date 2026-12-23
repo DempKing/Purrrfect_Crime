@@ -1152,3 +1152,30 @@ h2.section.district {
     gap: 14px;
   }
 }
+
+/* Leo in 3D on his page: drag to turn him. */
+.mugshot.leo-3d {
+  width: 210px;
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 88%, rgba(255, 205, 110, 0.4), transparent 58%),
+    linear-gradient(#2c3282, #171a4d);
+}
+.leo-3d canvas {
+  display: block;
+  width: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.leo-3d canvas:active {
+  cursor: grabbing;
+}
+.leo-3d .mug-board {
+  margin: 0;
+}
+.mug-card img {
+  background: radial-gradient(ellipse at 50% 90%, rgba(255, 205, 110, 0.45), transparent 60%),
+    linear-gradient(#4a52b4, #23276a);
+}
+.leo-3d [hidden] {
+  display: none;
+}

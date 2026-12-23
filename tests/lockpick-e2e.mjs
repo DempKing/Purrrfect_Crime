@@ -78,8 +78,17 @@ const ok2 = (await page.evaluate(() => window.__pc.state.ap)) === after1.ap;
 await page.click(`#actions button[data-kind="${found.kind}"][data-at="${found.at}"]`);
 await page.waitForSelector('.lockpick canvas');
 await page.click('.lockpick canvas');
-await page.waitForSelector('.lockpick', { state: 'detached', timeout: 3000 });
-const ok3 = (await page.evaluate(() => window.__pc.state.ap)) === after1.ap - 1;
+// Leo's last action point: checked as the lock closes, because the turn ends by itself half a second later.
+const ok3 = await page
+  .waitForFunction(
+    (ap) => !document.querySelector('.lockpick') && window.__pc.state.ap === ap,
+    after1.ap - 1,
+    { timeout: 3000 },
+  )
+  .then(
+    () => true,
+    () => false,
+  );
 
 console.log(JSON.stringify({ found, before, after1, ok1, ok2, ok3 }));
 console.log(errors.length ? errors.join('\n') : 'no page errors');
