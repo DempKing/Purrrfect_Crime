@@ -118,7 +118,7 @@ export class HeistView {
     }
     for (const li of s.inventory) if (!this.inventorySeen.includes(li)) this.pops.push({ li, t: 0 });
     this.inventorySeen = [...s.inventory];
-    leo.work = Math.max(0, (leo.work ?? 0) - dt * 1.4);
+    leo.work = Math.max(0, (leo.work ?? 0) - dt * 1.05);
 
     // A new level: pick up its district's look.
     if (this.districtOf !== level.def.id) {

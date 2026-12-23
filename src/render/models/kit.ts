@@ -12,6 +12,11 @@ import {
   Vector3,
 } from 'three';
 
+/** How many game pixels a model's unit is drawn at. */
+export const GROW = 1.2;
+/** A tile's side along the floor, in the model's units. */
+export const TILE = (96 * Math.SQRT1_2) / GROW;
+
 export type V3 = [number, number, number];
 /** Which bone a point follows: one bone, or a mix of two (the second's share, 0..1). */
 export type Weight = string | ((p: Vector3, t: number) => [string, string, number]);
@@ -335,6 +340,31 @@ export class Kit {
     g.setAttribute('skinWeight', f(this.skinW, 4));
     g.setIndex(this.tris);
     return g;
+  }
+
+  /**
+   * Changes the character's build once it is made: longer legs and arms, a smaller head. `hips` is the height
+   * the legs start at. Feet keep their size and stay on the floor.
+   */
+  reshape(o: { hips: number; legs: number; arms?: number; head: number; neck: string }): void {
+    const HEAD = ['head', 'eyes', 'earL', 'earR'];
+    const lift = o.hips * (o.legs - 1);
+    const neck = this.bones[this.id(o.neck)].at.clone();
+    neck.y += lift;
+    const shoulder = this.index.has('armL') ? this.bones[this.id('armL')].at.y + lift : 0;
+    const move = (bone: string, p: Vector3) => {
+      if (/^(foot|paw)/.test(bone)) return;
+      p.y = p.y <= o.hips ? p.y * o.legs : p.y + lift;
+      if (HEAD.includes(bone)) p.sub(neck).multiplyScalar(o.head).add(neck);
+      else if (/^(arm|fore|hand)/.test(bone)) p.y = shoulder + (p.y - shoulder) * (o.arms ?? 1);
+    };
+    const p = new Vector3();
+    for (let i = 0; i < this.pos.length / 3; i++) {
+      const [a, b] = [this.skinI[i * 4], this.skinI[i * 4 + 1]];
+      move(this.bones[this.skinW[i * 4] >= 0.5 ? a : b].name, p.fromArray(this.pos, i * 3));
+      p.toArray(this.pos, i * 3);
+    }
+    for (const b of this.bones) move(b.name, b.at);
   }
 
   /** A fresh set of bones in the resting pose. */

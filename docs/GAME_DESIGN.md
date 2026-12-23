@@ -527,10 +527,15 @@ far: security cameras, crates and crate stacks, desks, and whatever hangs on the
 
 The characters are live 3D models, built in code (`src/render/models/`) and seen from the game's own camera, so
 they turn smoothly to any angle. `kit.ts` makes soft shapes on a skeleton, `cats.ts` and `guards.ts` build the
-characters out of them, `pose.ts` works out every joint for each move, and `stage.ts` renders them (two-step
-shading, an ink line, moonlight and lamplight on the edges) into one small canvas that the heist draws from.
+characters out of them, `pose.ts` works out every joint for each move, and `stage.ts` renders them (soft
+shading, a thin ink line, moonlight and lamplight on the edges) into one small canvas that the heist draws from.
 
-- **Leo:** big head, gold goggles, white shirt front and gloves, the red bow tie from his calling card, a
+They should move like real bodies, not cartoons. Feet are placed on the floor and the legs bent to reach them
+(`rig.ts`), so a planted foot doesn't slide; the weight shifts from foot to foot and the head stays level. The
+tail, cape, ears and sack are on springs (`follow.ts`). Reactions are small: no bouncing, no jumping on the
+spot. `src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
+
+- **Leo:** gold goggles, white shirt front and gloves, the red bow tie from his calling card, a
   tailcoat, and a sack that swells as the bag fills. He turns to face the player when he's idle, and stands on
   his page in the lair, where you can drag him round.
 - **Guards**, each with their own outline: the watchman (flat cap, torch), the sleepy one (nightcap, pajamas,
@@ -540,16 +545,15 @@ shading, an ink line, moonlight and lamplight on the edges) into one small canva
   goggles and gadget pack; NightClaw is taller, masked and caped, with a silver claw.
 
 Moves blend into each other: breathing, glancing and blinking while they stand; walking (the stride follows the
-distance covered); running, with dust (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads
+distance covered); running (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads
 into the dark; crawling on all fours in the vents; stretching out in a Pounce; climbing to the rafters; ducking
 into a crate; working at a lock with both paws; and paws up when he's caught. Sleeping guards nod, switched-off
-robots slump. Leo's paws match the job: picking, grabbing loot into the sack, smashing, pressing, tossing.
+robots hang. Leo's paws match the job: picking, grabbing loot into the sack, smashing, pressing, tossing.
 
-Each one also moves in character (`STYLE`, `habits` and `pastime` in `pose.ts`): the watchman plods behind his torch,
-the sleepy one shuffles and yawns, the captain marches and waits with his hands behind his back, the robot moves by
-clockwork, the dog trots nose down and sits; Luna sways, Mittens skips, Sammy hurries hunched over, Professor Paws
-waddles and NightClaw prowls. Guards jump when startled, look both ways while searching, and laugh when they
-catch Leo. Characters are darker in shadow. Loot with a picture shows it in its case or on its plinth, hops
+Each one also moves in character (`STYLE`, `manner` and `pastime` in `pose.ts`): the watchman plods behind his torch,
+the sleepy one shuffles and nods, the captain waits with his hands behind his back, the robot walks stiffly, the
+dog walks nose down and sits; Luna sways, Sammy hunches, Professor Paws takes short steps and NightClaw takes long
+ones. Guards start when alarmed, look one way and then the other while searching, and point when they catch Leo. Characters are darker in shadow. Loot with a picture shows it in its case or on its plinth, hops
 into Leo's bag when taken, and appears in the fence's ledger and the report. A device that can't open a second
 3D canvas falls back to the drawn frames (`art/sprites/chars/`).
 

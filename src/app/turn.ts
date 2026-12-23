@@ -10,7 +10,8 @@ import { loadLootIcons } from '../render/characters';
 import { closeLootMenu, toggleBag } from './loot';
 import { game } from './game';
 import { banner, caught, hide, say, updateHud } from './hud';
-import { play, rival, type Segment, syncActors } from './actors';
+import { play, rival, syncActors } from './actors';
+import type { Segment } from './walks';
 import { $, anim, persist, settings, sfx, sound, tutorialUpdate } from './common';
 import { showNotices } from './notices';
 import { goOn } from './between';
@@ -45,8 +46,7 @@ export function doEndTurn(): void {
         from,
         to: { x: s.to.x, y: s.to.y },
         facing: s.to.facing,
-        t: 0,
-        dur: anim(0.16),
+        dur: anim(0.26),
         gait: 'run',
       };
     }
@@ -58,8 +58,7 @@ export function doEndTurn(): void {
       from,
       to: { x: s.to.x, y: s.to.y },
       facing: s.to.facing,
-      t: 0,
-      dur: anim(hurry ? 0.17 : 0.22),
+      dur: anim(hurry ? 0.28 : 0.46),
       gait: hurry ? 'run' : 'walk',
     };
   });

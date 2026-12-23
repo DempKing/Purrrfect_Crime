@@ -15,8 +15,10 @@ import {
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
 import { buildCat } from './cats';
 import { buildGuard } from './guards';
-import type { Kit } from './kit';
-import { applyPose, newPose, poseFor, type Move, type Pose } from './pose';
+import { GROW, type Kit } from './kit';
+import { applyPose, Pose, poseFor, type Move } from './pose';
+import { follow, type Follow, newFollow } from './follow';
+import { Rig } from './rig';
 
 export type ModelName =
   | 'leo'
@@ -35,8 +37,6 @@ export type ModelName =
 const CELL = 140;
 const FOOT_X = 70;
 const FOOT_Y = 106;
-/** How many game pixels a model's unit is drawn at. */
-const GROW = 1.12;
 /** The picture `pose3d` gives: its size, and the point between the feet, in game pixels. */
 export const FIGURE = { size: CELL * GROW, x: FOOT_X * GROW, y: FOOT_Y * GROW };
 const COLS = 4;
@@ -63,6 +63,7 @@ varying vec3 vColor;
 varying vec2 vFinish;
 varying vec3 vNormal;
 varying vec3 vView;
+varying vec3 vRest;
 uniform float ink;
 uniform vec2 px;
 #include <skinning_pars_vertex>
@@ -82,6 +83,7 @@ void main() {
     gl_Position.z += finish.z > 0.0 ? 0.0008 : 0.02;
   }
   vColor = color;
+  vRest = position;
   vFinish = finish.xy;
 }`;
 const FRAGMENT = `
@@ -89,6 +91,7 @@ varying vec3 vColor;
 varying vec2 vFinish;
 varying vec3 vNormal;
 varying vec3 vView;
+varying vec3 vRest;
 uniform float ink;
 uniform vec3 inkColor;
 void main() {
@@ -97,12 +100,16 @@ void main() {
     return;
   }
   vec3 n = normalize(vNormal);
-  // Two soft steps of light from the top left, with shadows that turn blue-violet.
+  // Light from the top left, falling off gradually into blue-violet shadow, darker toward the floor.
   float l = dot(n, normalize(vec3(-0.5, 0.75, 0.55))) * 0.5 + 0.5;
-  float lit = smoothstep(0.42, 0.56, l);
-  float bright = smoothstep(0.8, 0.94, l);
-  vec3 shade = vColor * vec3(0.56, 0.54, 0.78);
-  vec3 c = mix(shade, vColor, lit) + vColor * bright * 0.14;
+  float lit = smoothstep(0.22, 0.88, l);
+  vec3 shade = vColor * vec3(0.55, 0.54, 0.76);
+  vec3 c = mix(shade, vColor * 1.14, lit);
+  c *= mix(0.84, 1.0, smoothstep(0.0, 26.0, vRest.y));
+  // A little unevenness, as cloth and fur have.
+  vec3 q = vRest * vec3(1.6, 0.9, 1.6);
+  float weave = sin(q.x * 2.1 + sin(q.y * 1.7)) * sin(q.z * 2.3 + q.y * 0.6) * sin(q.y * 2.9 + q.x);
+  c *= 1.0 + weave * 0.07 * (1.0 - vFinish.x);
   // Moonlight along the right edge and lamplight along the left, as in the key art.
   float edge = 1.0 - max(0.0, n.z);
   float rim = smoothstep(0.52, 0.86, edge);
@@ -115,6 +122,11 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+interface Shape {
+  kit: Kit;
+  geometry: BufferGeometry;
+  rig: Rig;
+}
 interface Model {
   mesh: SkinnedMesh;
   line: SkinnedMesh;
@@ -123,6 +135,7 @@ interface Model {
 }
 interface Memory {
   pose: Pose;
+  drawn: Pose; // the same with the tail, cape and ears trailing
   from: Pose | null; // the pose being left, while two poses blend
   blend: number;
   move: string;
@@ -132,6 +145,10 @@ interface Memory {
   busy: number; // when they last did something
   mood: string;
   moodAt: number; // when their mood last changed
+  spin: number; // how fast they're turning, in radians a second
+  pivot: number; // steps taken turning on the spot
+  phase: number; // how far they had walked last time
+  loose: Follow;
 }
 
 let renderer: WebGLRenderer | null = null;
@@ -150,11 +167,11 @@ const fill = new ShaderMaterial({
 const outline = new ShaderMaterial({
   vertexShader: VERTEX,
   fragmentShader: FRAGMENT,
-  uniforms: { ink: { value: 1.1 }, px: { value: px }, inkColor: { value: INK } },
+  uniforms: { ink: { value: 0.7 }, px: { value: px }, inkColor: { value: INK } },
   side: BackSide,
 });
 
-const kits = new Map<ModelName, { kit: Kit; geometry: BufferGeometry }>();
+const kits = new Map<ModelName, Shape>();
 const pool = new Map<string, Model>();
 const memories = new WeakMap<object, Memory>();
 let counted = 0;
@@ -185,11 +202,11 @@ export function buildModels(): void {
   for (const n of Object.keys(TALL) as ModelName[]) shape(n);
 }
 
-function shape(name: ModelName): { kit: Kit; geometry: BufferGeometry } {
+function shape(name: ModelName): Shape {
   let s = kits.get(name);
   if (!s) {
     const kit = isCat(name) ? buildCat(name) : buildGuard(name);
-    s = { kit, geometry: kit.geometry() };
+    s = { kit, geometry: kit.geometry(), rig: new Rig(kit.bones) };
     kits.set(name, s);
   }
   return s;
@@ -266,17 +283,24 @@ function remember(
   mv: Move,
 ): Memory {
   let yaw = facing;
-  const target = newPose();
+  const target = new Pose();
   let m = memories.get(who);
   const mood = mv.asleep ? 'asleep' : (mv.mood ?? '');
   if (m && m.mood !== mood) {
     m.mood = mood;
     m.moodAt = time;
   }
-  poseFor(name, { ...mv, since: m && time - m.moodAt }, time, target);
+  poseFor(
+    name,
+    shape(name).rig,
+    { ...mv, since: m && time - m.moodAt, pivot: m?.pivot, turning: m && Math.abs(m.spin) / 3 },
+    time,
+    target,
+  );
   if (!m) {
     m = {
       pose: target,
+      drawn: target,
       from: null,
       blend: 1,
       move: mv.id,
@@ -286,6 +310,10 @@ function remember(
       id: ++counted,
       mood,
       moodAt: -10,
+      spin: 0,
+      pivot: 0,
+      phase: mv.phase ?? 0,
+      loose: newFollow(),
     };
     memories.set(who, m);
     return m;
@@ -303,13 +331,26 @@ function remember(
     m.move = mv.id;
   }
   if (m.from) {
-    m.blend = Math.min(1, m.blend + dt / 0.16);
+    m.blend = Math.min(1, m.blend + dt / 0.24);
     if (m.blend >= 1) m.from = null;
     else target.blend(m.from, 1 - m.blend * m.blend * (3 - 2 * m.blend));
   }
   m.pose = target;
   const turn = Math.atan2(Math.sin(yaw - m.yaw), Math.cos(yaw - m.yaw));
-  m.yaw += turn * (1 - Math.exp(-dt * (yaw === facing ? 16 : 7)));
+  const by = turn * (1 - Math.exp(-dt * (yaw === facing ? 11 : 4.5)));
+  m.yaw += by;
+  if (dt > 0) m.spin += (by / dt - m.spin) * (1 - Math.exp(-dt * 14));
+  if (!mv.gait) m.pivot += Math.abs(by) / 0.7;
+  const speed = dt > 0 && mv.gait ? Math.max(0, (mv.phase ?? 0) - m.phase) / dt : 0;
+  m.phase = mv.phase ?? 0;
+  if (mv.gait === 'walk' || mv.gait === 'run') {
+    // Leaning into a bend.
+    target.add('hips', 0, 0, Math.max(-0.12, Math.min(0.12, -m.spin * 0.018)));
+  }
+  // The springs go on a copy: the pose kept for blending is the body's own.
+  const out = target.copy();
+  follow(m.loose, out, speed, m.spin, dt);
+  m.drawn = out;
   return m;
 }
 
@@ -383,7 +424,7 @@ export function pose3d(
   const m = remember(who, name, yaw, cameraAngle, time, mv);
   orders.push({
     name,
-    pose: m.pose,
+    pose: m.drawn,
     yaw: m.yaw - cameraAngle,
     moving: !!mv.gait || !!mv.work || !!m.from,
     id: m.id,
@@ -434,7 +475,7 @@ export function closeStage(): void {
 export function portrait3d(
   canvas: HTMLCanvasElement,
   name: ModelName,
-  o: { yaw: number; time: number; move: Move; zoom?: number; lookAt?: number },
+  o: { yaw: number; time: number; move: Move; zoom?: number; lookAt?: number; who?: object },
 ): boolean {
   if (!stageReady() || !renderer) return false;
   const r = renderer;
@@ -463,9 +504,15 @@ export function portrait3d(
   r.setScissor(0, r.domElement.height - h, w, h);
   r.clear();
   outline.uniforms.inkColor.value = INK;
-  const pose = newPose();
-  poseFor(name, o.move, o.time, pose);
-  show(name, pose, o.yaw);
+  if (o.who) {
+    // Kept from frame to frame, so he moves as he does in a heist.
+    const m = remember(o.who, name, o.yaw, 0, o.time, o.move);
+    show(name, m.drawn, m.yaw);
+  } else {
+    const pose = new Pose();
+    poseFor(name, shape(name).rig, o.move, o.time, pose);
+    show(name, pose, o.yaw);
+  }
   r.render(scene, cam);
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, w, h);

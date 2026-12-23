@@ -34,10 +34,11 @@ interface FigureOpts {
 function figure3d(view: HeistView, g: Graphics, a: Actor, o: FigureOpts): { x: number; top: number } | null {
   const gait = a.gait ?? (o.crawl ? 'crawl' : undefined);
   const d = DIRS[a.facing];
-  const tex = pose3d(a, o.model, Math.PI / 4 - Math.atan2(d.y, d.x), view.proj.angle, view.time, {
+  const tex = pose3d(a, o.model, Math.PI / 4 - (a.dir ?? Math.atan2(d.y, d.x)), view.proj.angle, view.time, {
     id: gait ?? `${o.asleep ? 'z' : ''}${o.off ? 'off' : ''}${o.mood ?? ''}`,
     gait,
     phase: a.phase,
+    trip: a.trip,
     leapT: a.leapT,
     work: a.work,
     job: a.job,
@@ -67,15 +68,6 @@ function figure3d(view: HeistView, g: Graphics, a: Actor, o: FigureOpts): { x: n
   g.setFillStyle({ color: 0xffffff, alpha });
   g.texture(tex, o.tint ?? 0xffffff, s.x - FIGURE.x, s.y - up - FIGURE.y, FIGURE.size, FIGURE.size);
   g.setFillStyle({ color: 0xffffff, alpha: 1 });
-  if (gait === 'run' && Math.sin((a.phase ?? 0) * 9) > 0.2) {
-    // Dust kicked up behind.
-    const f = faceSprite(view, a);
-    for (const i of [0, 1])
-      g.circle(s.x - f.x * (14 + i * 8), s.y - f.y * (8 + i * 4) - 3, 3.5 - i).fill({
-        color: 0xc8c0b0,
-        alpha: 0.35,
-      });
-  }
   return { x: s.x, top: s.y - up - tall };
 }
 

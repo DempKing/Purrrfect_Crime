@@ -12,6 +12,7 @@ export function mountLeo(canvas: HTMLCanvasElement, load: number, still: boolean
       move: { id: 'proud', mood: 'proud', load },
       zoom: 1.45,
       lookAt: 34,
+      who: still ? undefined : canvas,
     });
   if (!draw(1)) return false;
   let from: number | null = null;

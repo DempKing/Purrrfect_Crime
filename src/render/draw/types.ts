@@ -29,9 +29,11 @@ export interface Actor {
   x: number; // grid position (tile x + 0.5 is the tile's center)
   y: number;
   facing: number;
+  dir?: number; // the exact way they're heading (radians on the grid) while they move, between the 8 facings
   bob: number;
   gait?: Gait; // set while moving
-  phase?: number; // steps walked so far, for the stride
+  phase?: number; // tiles walked so far, for the stride
+  trip?: number; // tiles this walk is in all
   leapT?: number; // 0..1 through a pounce
   work?: number; // 1 just after Leo uses his paws, easing back to 0
   job?: Job; // what he's using them for

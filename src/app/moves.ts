@@ -9,7 +9,8 @@ import { say } from './hud';
 import { runAction } from './actions';
 import { $, anim } from './common';
 import { recenter, view, world } from './camera';
-import { play, type Segment } from './actors';
+import { play } from './actors';
+import type { Segment } from './walks';
 import { afterLeoActs } from './notices';
 
 /** Does an action on a tile Leo has just arrived beside. */
@@ -63,6 +64,15 @@ export function confirmLeave(go: () => void): void {
   };
   ($('leave-stay') as HTMLButtonElement).focus();
 }
+/** Seconds Leo takes to cover a tile. */
+const PACE: Record<Gait, number> = {
+  walk: 0.32,
+  run: 0.21,
+  sneak: 0.38,
+  crawl: 0.36,
+  climb: 0.3,
+  leap: 0.3,
+};
 /** Moves Leo to a tile, animating the walk; `then` runs once he's there, if he can still act. */
 export function walkTo(tile: Point, then?: () => void): void {
   if (tile.x === game.state.leo.x && tile.y === game.state.leo.y) return then?.();
@@ -81,7 +91,6 @@ export function walkTo(tile: Point, then?: () => void): void {
   game.selected = null;
   game.version++;
   const segs: Segment[] = [];
-  const crawl = game.state.layer === 'vent' ? 1.4 : 1; // beams are walked at the usual pace
   const layer = game.state.layer;
   // Gait: crawl in vents, run on a dash, sneak into the dark.
   const dark = lightMap(game.level, game.state.lampsOff);
@@ -104,8 +113,7 @@ export function walkTo(tile: Point, then?: () => void): void {
       from: p,
       to: q,
       facing: faceToward(p, q),
-      t: 0,
-      dur: anim((p.x !== q.x && p.y !== q.y ? 0.17 : 0.12) * crawl * (gait === 'sneak' ? 1.25 : 1)),
+      dur: anim(PACE[gait]),
       sfx: layer === 'vent' && i % 2 ? undefined : step,
       gait,
     });

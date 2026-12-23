@@ -1,14 +1,19 @@
 // How the 3D characters move: works out every joint for a moment of a walk, a crawl, a lock being picked.
-// Turning a joint by +x swings what hangs from it backward (and tips what stands on it forward).
+// Feet are placed on the floor first and the legs bent to reach them, so a planted foot stays planted while
+// the weight passes over it. Turning a joint by +x swings what hangs from it backward (and tips what stands
+// on it forward); +y turns it to its left.
 import type { Bone } from 'three';
 import type { Gait } from '../draw/types';
 import type { ModelName } from './stage';
+import { TILE } from './kit';
+import type { Limb, Rig } from './rig';
 
 /** What a character is doing right now. */
 export interface Move {
   id: string; // changes when the pose should blend to a different one
   gait?: Gait;
   phase?: number; // tiles walked so far
+  trip?: number; // tiles this whole walk is, so that it ends with both feet down
   leapT?: number; // 0..1 through a pounce
   work?: number; // 0..1: busy with a lock, a safe or a case
   duck?: number; // 0..1: how far into a crate
@@ -18,12 +23,14 @@ export interface Move {
   vain?: boolean; // turns to face the camera when he has nothing to do
   mood?: '' | 'wary' | 'angry' | 'gotcha' | 'caught' | 'won' | 'proud';
   job?: Job; // what the work is
-  since?: number; // seconds since the mood last changed, for the jump of surprise
+  since?: number; // seconds since the mood last changed, for the start of surprise
+  pivot?: number; // steps taken so far while turning on the spot
+  turning?: number; // 0..1: how fast they're turning on the spot
 }
 /** Kinds of work with the paws: a lock, taking something, breaking glass, a switch, a throw. */
 export type Job = 'pick' | 'grab' | 'smash' | 'press' | 'toss';
 
-type R3 = [number, number, number];
+export type R3 = [number, number, number];
 
 export class Pose {
   turn = new Map<string, R3>();
@@ -39,6 +46,13 @@ export class Pose {
       t[2] += z;
     } else this.turn.set(bone, [x, y, z]);
   }
+  copy(): Pose {
+    const o = new Pose();
+    for (const [n, v] of this.turn) o.turn.set(n, [...v]);
+    for (const [n, v] of this.size) o.size.set(n, [...v]);
+    o.shift = [...this.shift];
+    return o;
+  }
   /** Moves this pose part of the way (k) toward another. */
   blend(o: Pose, k: number): void {
     const mix = (a: Map<string, R3>, b: Map<string, R3>, none: number) => {
@@ -53,10 +67,6 @@ export class Pose {
     this.shift = this.shift.map((v, i) => v + (o.shift[i] - v) * k) as R3;
   }
 }
-export function newPose(): Pose {
-  return new Pose();
-}
-
 /** Puts a pose on a skeleton. */
 export function applyPose(p: Pose, bones: Map<string, Bone>, rest: Map<string, R3>): void {
   for (const [name, b] of bones) {
@@ -70,525 +80,737 @@ export function applyPose(p: Pose, bones: Map<string, Bone>, rest: Map<string, R
   hips.position.set(r[0] + p.shift[0], r[1] + p.shift[1], r[2] + p.shift[2]);
 }
 
-const sin = Math.sin;
+const { sin, cos, PI, max, min, abs } = Math;
+/** From the ankle to the ball of the foot, where it bends as it pushes off. */
+const BALL = 5.5;
 const SIDES = [
   [1, 'L'],
   [-1, 'R'],
 ] as const;
+type Side = 'L' | 'R';
 
-/** How each one carries themselves: the same walk and run, in character. */
-interface Gait3 {
-  legs: number; // how long the stride is
-  arms: number; // how much the arms swing
-  bounce: number; // how far they bob
-  roll: number; // side to side, like a waddle
-  twist: number; // shoulders against hips
-  lean: number; // forward (or back, chest out)
-  pace: number; // steps against the usual
+/** 0..1 as x goes from a to b, eased at both ends. */
+function ease(a: number, b: number, x: number): number {
+  const t = max(0, min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
 }
-const EVEN: Gait3 = { legs: 0.6, arms: 0.55, bounce: 1.4, roll: 0.02, twist: 0.13, lean: 0.05, pace: 1 };
-const STYLE: Record<Exclude<ModelName, 'sniffer'>, Gait3> = {
-  leo: { ...EVEN, legs: 0.64, arms: 0.6, twist: 0.16 }, // light on his feet
-  luna: { ...EVEN, arms: 0.3, roll: 0.11, twist: 0.24, lean: -0.03 }, // sways
-  mittens: { ...EVEN, legs: 0.7, arms: 0.95, bounce: 3.4, roll: 0.06 }, // skips
-  sammy: { ...EVEN, legs: 0.72, arms: 0.35, bounce: 0.8, lean: 0.2 }, // hurries, hunched
-  prof: { ...EVEN, legs: 0.45, arms: 0.4, roll: 0.16, pace: 1.25 }, // waddles
-  nightclaw: { ...EVEN, legs: 0.78, arms: 0.22, bounce: 0.5, twist: 0.2, lean: 0.12, pace: 0.8 }, // prowls
-  watch: { ...EVEN, legs: 0.52, arms: 0.45, roll: 0.09 }, // plods
-  sleepy: { ...EVEN, legs: 0.28, arms: 0.12, bounce: 0.5, roll: 0.13, lean: 0.14, pace: 1.2 }, // shuffles
-  captain: { ...EVEN, legs: 0.8, arms: 0.85, bounce: 1.8, twist: 0.05, lean: -0.08, pace: 0.9 }, // marches
-  robo: { ...EVEN, legs: 0.5, arms: 0.35, bounce: 0.6, roll: 0.05, twist: 0, lean: 0, pace: 1 }, // clanks
+
+/** Where a foot is (from under the hip) and how far its toes point down. */
+interface Foot {
+  x: number;
+  y: number;
+  z: number;
+  pitch: number;
+}
+
+/** How somebody walks. Lengths are in the model's units, angles in radians. */
+interface Gait3 {
+  cycle: number; // tiles covered by a left and a right step
+  duty: number; // the share of it that each foot is on the floor
+  lift: number; // how high the foot comes through
+  push: number; // how far the heel comes up behind
+  strike: number; // how far the toes are up as the heel lands
+  low: number; // how far the hips sink
+  bob: number;
+  sway: number; // the weight going from foot to foot
+  hips: number; // the hips turning with the stride
+  twist: number; // the shoulders turning against it
+  roll: number; // the hips dropping on the free side
+  lean: number;
+  arms: number; // how far the arms swing
+  elbow: number; // how bent they are
+  narrow: number; // 1 = feet under the hips, 0 = one line
+}
+const WALK: Gait3 = {
+  cycle: 0.92,
+  duty: 0.61,
+  lift: 2.6,
+  push: 0.62,
+  strike: 0.3,
+  low: 1.7,
+  bob: 0.65,
+  sway: 1,
+  hips: 0.13,
+  twist: 0.12,
+  roll: 0.045,
+  lean: 0.05,
+  arms: 0.36,
+  elbow: 0.3,
+  narrow: 0.62,
 };
+const RUN: Gait3 = {
+  cycle: 1.42,
+  duty: 0.37,
+  lift: 7,
+  push: 0.95,
+  strike: 0.08,
+  low: 3.2,
+  bob: 1.5,
+  sway: 0.5,
+  hips: 0.2,
+  twist: 0.2,
+  roll: 0.04,
+  lean: 0.24,
+  arms: 0.72,
+  elbow: 1.35,
+  narrow: 0.4,
+};
+const SNEAK: Gait3 = {
+  cycle: 0.86,
+  duty: 0.68,
+  lift: 5,
+  push: 0.5,
+  strike: -0.12,
+  low: 6.2,
+  bob: 0.35,
+  sway: 1.3,
+  hips: 0.12,
+  twist: 0.08,
+  roll: 0.02,
+  lean: 0.34,
+  arms: 0.16,
+  elbow: 0.95,
+  narrow: 0.55,
+};
+/** What sets each one's walk apart. Small differences: the same bodies, carried differently. */
+const STYLE: Partial<Record<ModelName, Partial<Gait3>>> = {
+  luna: { narrow: 0.15, hips: 0.2, roll: 0.075, sway: 1.3, arms: 0.26, lean: 0 },
+  mittens: { bob: 0.95, arms: 0.44, lift: 3.2 },
+  sammy: { lean: 0.15, arms: 0.2, low: 2.6, bob: 0.4 },
+  prof: { cycle: 0.76, sway: 1.7, roll: 0.03, arms: 0.28, narrow: 0.95 },
+  nightclaw: { cycle: 1.12, narrow: 0.25, bob: 0.35, lean: 0.1, arms: 0.2, low: 2.6, hips: 0.17 },
+  watch: { cycle: 0.84, sway: 1.6, narrow: 0.9, arms: 0.28, hips: 0.09, twist: 0.08 },
+  sleepy: {
+    cycle: 0.62,
+    lift: 1,
+    push: 0.3,
+    strike: 0.08,
+    low: 2.4,
+    sway: 1.9,
+    arms: 0.1,
+    lean: 0.12,
+    narrow: 1,
+  },
+  captain: { cycle: 0.98, lean: -0.03, arms: 0.4, elbow: 0.2, sway: 0.8, narrow: 0.75 },
+  robo: {
+    cycle: 0.8,
+    push: 0.2,
+    strike: 0.05,
+    twist: 0,
+    hips: 0.05,
+    roll: 0.02,
+    lean: 0,
+    arms: 0.2,
+    narrow: 1,
+    sway: 1.8,
+  },
+};
+const HEAVY: ModelName[] = ['watch', 'sleepy', 'captain', 'robo'];
+
+/** How far through the stride (0..1, left heel landing at 0) after so many tiles of a walk. */
+function strideAt(m: Move, cycle: number): number {
+  const phase = m.phase ?? 0;
+  if (!m.trip) return phase / cycle;
+  // Stretch or shorten the steps a little, so that a whole number of them ends the walk.
+  return (phase / m.trip) * max(0.5, Math.round((m.trip / cycle) * 2) / 2);
+}
 
 /** Works out the pose for a model at a moment. */
-export function poseFor(name: ModelName, m: Move, t: number, p: Pose): void {
-  if (name === 'sniffer') return dog(m, t, p);
-  const heavy = name === 'watch' || name === 'sleepy' || name === 'captain' || name === 'robo';
-  const cat = !heavy;
-  const go = STYLE[name];
-  let w = (m.phase ?? 0) * Math.PI * 2 * 0.75 * go.pace; // about three steps every two tiles
-  if (name === 'robo') {
-    // Clockwork: each joint clicks from place to place.
-    const step = Math.PI / 4;
-    const k = w / step;
-    w = (Math.floor(k) + Math.min(1, (k % 1) * 2.2)) * step;
-  }
-  let tail = 0; // how hard the tail and the cape are swept back
-  // Arms hang a little away from the body, bent.
-  for (const [s, n] of SIDES) {
-    p.add(`arm${n}`, 0.05, 0, s * 0.05);
-    p.add(`fore${n}`, -0.35);
-  }
-
-  if (heavy) p.add('head', -0.12); // so their eyes show under the cap from above
+export function poseFor(name: ModelName, rig: Rig, m: Move, t: number, p: Pose): void {
+  if (name === 'sniffer') return dog(rig, m, t, p);
+  const heavy = HEAVY.includes(name);
+  const style = STYLE[name] ?? {};
+  const feet: Record<Side, Foot> = { L: flat(rig, 'L'), R: flat(rig, 'R') };
+  let planted = true; // false in the air
+  if (heavy) p.add('head', -0.1); // so their eyes show under the cap from above
 
   switch (m.gait) {
     case 'walk':
-      stride(p, w, go.legs, go.arms);
-      p.shift[1] += Math.abs(sin(w)) * go.bounce - 0.8;
-      p.add('chest', go.lean, sin(w) * go.twist);
-      p.add('hips', 0, 0, sin(w) * go.roll);
-      p.add('head', -go.lean * 0.6, 0, -sin(w) * go.roll * 0.7);
-      habits(name, p, w, t);
-      tail = 0.3;
+      stride(p, rig, { ...WALK, ...style }, m, feet);
+      manner(name, p, t);
       break;
     case 'run':
-      stride(p, w, go.legs * 0.6 + 0.55, go.arms * 0.7 + 0.6);
-      p.shift[1] += Math.abs(sin(w)) * (2.6 + go.bounce) - 1;
-      p.add('hips', 0.2 + go.lean * 0.5, 0, sin(w) * go.roll);
-      p.add('chest', 0.18, sin(w) * (0.08 + go.twist));
-      p.add('head', -0.28);
-      for (const [, n] of SIDES) p.add(`fore${n}`, -0.9);
-      tail = 1;
+      // Running evens out the differences: everyone leans and drives.
+      stride(p, rig, { ...RUN, cycle: RUN.cycle * (heavy ? 0.88 : 1), narrow: heavy ? 0.8 : 0.4 }, m, feet);
       break;
     case 'sneak': {
-      // Low, on tiptoe, paws held up in front: the classic creep.
-      stride(p, w, 0.6, 0);
-      p.shift[1] -= 4.4 - Math.abs(sin(w)) * 1.2;
-      p.add('hips', 0.3);
-      p.add('chest', 0.32, sin(w) * 0.12);
-      p.add('head', -0.5, sin(w * 0.5) * 0.2);
+      const w = stride(p, rig, SNEAK, m, feet);
+      // Paws carried low in front, head level, ears turning to listen.
       for (const [s, n] of SIDES) {
-        p.add(`leg${n}`, -0.75);
-        p.add(`shin${n}`, 0.95);
-        p.add(`foot${n}`, -0.2 + Math.max(0, sin(w) * -s) * 0.4);
-        p.add(`arm${n}`, -0.95 + sin(w) * s * 0.35, 0, s * 0.1);
-        p.add(`fore${n}`, -1.15);
-        p.add(`ear${n}`, -0.15);
+        p.add(`arm${n}`, -0.5, 0, s * 0.06);
+        p.add(`ear${n}`, -0.12 + 0.08 * sin(t * 1.1 + s));
       }
-      tail = 0.6;
+      p.add('head', 0, sin(w * PI) * 0.12);
       break;
     }
-    case 'crawl': {
-      // On all fours along the duct.
-      p.shift[1] -= 8.5 - Math.abs(sin(w)) * 0.8;
-      p.shift[2] -= 6;
-      p.add('hips', 1.2, sin(w) * 0.08, sin(w) * 0.06);
-      p.add('chest', 0.22);
-      p.add('head', -1.25);
-      for (const [s, n] of SIDES) {
-        const k = sin(w + (s > 0 ? 0 : Math.PI));
-        p.add(`leg${n}`, -1.75 + k * 0.4, 0, s * 0.12);
-        p.add(`shin${n}`, 1.75 - k * 0.2);
-        p.add(`arm${n}`, -1.5 - k * 0.5, 0, s * 0.12);
-        p.add(`fore${n}`, 0.1);
-        p.add(`ear${n}`, -0.3);
-      }
-      tail = -1.4;
+    case 'crawl':
+      crawl(p, rig, strideAt(m, 0.5), feet);
       break;
-    }
-    case 'leap': {
-      // Stretched out long on the way up, legs gathered to land.
-      const k = m.leapT ?? 0.5;
-      const land = Math.max(0, (k - 0.6) / 0.4);
-      p.add('hips', 1.05 - land * 0.85);
-      p.add('head', -0.75 + land * 0.5);
-      for (const [s, n] of SIDES) {
-        p.add(`arm${n}`, -2.5 + land * 1.1, 0, s * 0.15);
-        p.add(`fore${n}`, 0.3);
-        p.add(`leg${n}`, 0.55 - land * 1.6 + s * 0.2 * (1 - land));
-        p.add(`shin${n}`, 0.25 + land * 1);
-        p.add(`foot${n}`, 0.5 * (1 - land));
-        p.add(`ear${n}`, -0.35);
-      }
-      p.shift[1] += 3 - land * 5;
-      tail = 1.6;
+    case 'leap':
+      planted = false;
+      leap(p, rig, m.leapT ?? 0.5);
       break;
-    }
     case 'climb':
-      for (const [s, n] of SIDES) {
-        const k = sin(t * 16) * s;
-        p.add(`arm${n}`, -2.7 + k * 0.45, 0, s * 0.1);
-        p.add(`fore${n}`, -0.35 - k * 0.3);
-        p.add(`leg${n}`, -0.75 - k * 0.6);
-        p.add(`shin${n}`, 1.2 + k * 0.5);
-      }
-      p.add('head', -0.35);
-      p.add('hips', 0, 0, sin(t * 16) * 0.06);
+      planted = false;
+      climb(p, rig, t);
       break;
     default:
-      idle(p, m, t, cat);
-      if (!m.asleep && !m.off && !m.work && !m.duck) pastime(name, p, m, t);
+      stand(name, p, rig, m, t, feet);
   }
 
-  if (m.work && m.work > 0 && !m.gait) work(p, m.job ?? 'pick', m.work, t);
-  // A jump of surprise when something wakes or alarms them.
-  if (!m.gait && m.since !== undefined && m.since < 0.5 && (m.mood === 'wary' || m.mood === 'angry')) {
-    const k = sin((m.since / 0.5) * Math.PI);
-    p.shift[1] += k * 7;
-    p.add('chest', -0.2 * k);
+  if (m.work && m.work > 0 && !m.gait) work(p, rig, m.job ?? 'pick', m.work, t, feet);
+  if (!m.gait && m.since !== undefined && m.since < 0.9 && (m.mood === 'wary' || m.mood === 'angry')) {
+    // A start: the head comes up and the weight goes back, fast, then settles.
+    const k = ease(0, 0.09, m.since) * (1 - ease(0.2, 0.9, m.since));
+    p.shift[1] -= 1.6 * k;
+    p.shift[2] -= 2 * k;
+    p.add('chest', -0.16 * k);
+    p.add('head', -0.06 * k);
     for (const [s, n] of SIDES) {
-      p.add(`arm${n}`, -0.4 * k, 0, s * 1.1 * k);
-      p.add(`leg${n}`, -0.35 * k, 0, s * 0.2 * k);
-      p.add(`shin${n}`, 0.6 * k);
-      p.add(`ear${n}`, 0, 0, s * 0.35 * k);
+      p.add(`arm${n}`, -0.35 * k, 0, s * 0.16 * k);
+      p.add(`fore${n}`, -0.6 * k);
+      p.add(`ear${n}`, 0.12 * k);
     }
   }
   if (m.duck) {
-    p.shift[1] -= m.duck * 16;
-    for (const [, n] of SIDES) {
-      p.add(`leg${n}`, -1.5 * m.duck);
-      p.add(`shin${n}`, 2.2 * m.duck);
-      p.add(`ear${n}`, -0.6 * m.duck);
-    }
-    p.add('chest', 0.3 * m.duck);
+    p.shift[1] -= m.duck * 15;
+    p.add('hips', 0.3 * m.duck);
+    p.add('chest', 0.45 * m.duck);
+    for (const [, n] of SIDES) p.add(`ear${n}`, -0.5 * m.duck);
   }
+  if (planted) for (const [, n] of SIDES) plant(p, rig, n, feet[n]);
+  if ((name === 'watch' || (name === 'captain' && m.gait)) && !m.asleep) levelTorch(p);
+  extras(p, m, t);
+}
 
-  // Secondary motion: the tail swishes, the cape follows, the sack sways, the eyes blink.
-  const sway = m.gait ? sin(w) * 0.22 : sin(t * 1.7) * 0.2;
-  for (let i = 0; i < 4; i++) {
-    p.add(`tail${i}`, -tail * 0.13 + sin(t * 1.3 + i) * 0.05, sway * (0.5 + i * 0.35), 0);
-    if (i < 3)
-      p.add(
-        `cape${i}`,
-        (i ? 0.1 : 0.16) * Math.max(0, tail) * 1.7 +
-          sin(t * 2.1 - i * 0.9) * (0.03 + 0.05 * Math.max(0, tail)),
-        sway * 0.2,
-      );
-  }
-  if (m.gait) p.add('sack', sin(w * 2) * 0.08, 0, sin(w) * 0.1);
-  const load = m.load;
-  if (load !== undefined) {
-    const k = 0.5 + Math.min(1, load) * 0.68;
+/** Keeps the torch pointing at the floor ahead, however the arm is held. */
+function levelTorch(p: Pose): void {
+  const up = ['hips', 'chest', 'armR', 'foreR'].reduce((sum, b) => sum + (p.turn.get(b)?.[0] ?? 0), 0);
+  p.turn.set('handR', [0.16 - up, 0, 0]);
+}
+
+/** The rest of them: a slow tail, the sack's size, blinking. (How things trail behind is in follow.ts.) */
+function extras(p: Pose, m: Move, t: number): void {
+  for (let i = 0; i < 4; i++)
+    p.add(`tail${i}`, sin(t * 0.7 + i * 0.5) * 0.03, sin(t * 0.9 - i * 0.7) * 0.07 * (1 + i * 0.4));
+  if (m.load !== undefined) {
+    const k = 0.5 + min(1, m.load) * 0.68;
     p.size.set('sack', [k, k, k]);
   }
-  const blink = !m.asleep && (t * 0.31 + (m.id.length % 3)) % 1 > 0.965;
-  if (blink) p.size.set('eyes', [1, 0.12, 1]);
-}
-
-/** Legs and arms swinging in opposite pairs; `w` is the point in the stride. */
-function stride(p: Pose, w: number, legs: number, arms: number): void {
-  for (const [s, n] of SIDES) {
-    const k = sin(w) * s;
-    const lifted = Math.max(0, Math.cos(w) * s); // the leg swinging through bends at the knee
-    p.add(`leg${n}`, k * legs - lifted * 0.3);
-    p.add(`shin${n}`, lifted * legs * 1.5 + 0.08);
-    p.add(`foot${n}`, -k * legs * 0.35);
-    p.add(`arm${n}`, -k * arms);
-    p.add(`fore${n}`, -Math.max(0, k) * arms * 0.5);
+  // A blink every few seconds, never quite on the beat.
+  if (!m.asleep && !m.off && !p.size.has('eyes')) {
+    const every = 3.7 + sin(Math.floor(t / 3.7) * 12.9) * 0.9;
+    const at = t % every;
+    if (at < 0.16) p.size.set('eyes', [1, 1 - 0.9 * sin((at / 0.16) * PI), 1]);
   }
 }
 
-/** What someone does with the rest of themselves while they walk. */
-function habits(name: ModelName, p: Pose, w: number, t: number): void {
+/** A foot at rest under its hip. */
+function flat(rig: Rig, n: Side): Foot {
+  const r = rig.rest(`foot${n}`);
+  return { x: r.x, y: 0, z: 0, pitch: 0 };
+}
+/** Bends a leg so that its foot is where it should be, whatever the hips are doing. */
+function plant(p: Pose, rig: Rig, n: Side, f: Foot): void {
+  const r = rig.rest(`foot${n}`);
+  const leg: Limb = [`leg${n}`, `shin${n}`, `foot${n}`];
+  rig.reach(p, leg, [f.x, r.y + f.y, r.z + f.z], 1);
+  const over = ['hips', leg[0], leg[1]].reduce((sum, b) => sum + (p.turn.get(b)?.[0] ?? 0), 0);
+  p.turn.set(leg[2], [f.pitch - over, 0, 0]);
+}
+/** Puts a paw on a spot, part of the way (k). */
+function hand(p: Pose, rig: Rig, n: Side, to: R3, k: number): void {
+  rig.reach(p, [`arm${n}`, `fore${n}`, `hand${n}`], to, -1, k);
+}
+
+/** One foot's place at `u` (0..1) through its own step: on the floor, then swinging through. */
+function footAt(u: number, g: Gait3, long: number): Omit<Foot, 'x'> {
+  const heel = (h: number) => ({ y: BALL * sin(h), z: BALL * (1 - cos(h)) });
+  if (u < g.duty) {
+    // On the floor it goes back exactly as fast as the body goes forward. The heel comes up at the end.
+    const s = u / g.duty;
+    const up = ease(0.52, 1.1, s) * g.push;
+    const off = heel(up);
+    const toes = g.strike * (1 - ease(0, 0.2, s));
+    return { z: long * (0.5 - s) + off.z, y: off.y, pitch: up - toes };
+  }
+  const q = (u - g.duty) / (1 - g.duty);
+  const up = ease(0.52, 1.1, 1) * g.push;
+  const from = heel(up);
+  // It leaves and lands moving with the floor, so there's no jerk at either end.
+  const v = (-long / g.duty) * (1 - g.duty) * 0.55;
+  const h = q * q * (3 - 2 * q);
+  const z0 = -long / 2 + from.z;
+  const z = z0 + (long / 2 - z0) * h + v * (q * (1 - q) * (1 - q)) + v * (q * q * (q - 1));
+  return {
+    z,
+    y: from.y * (1 - ease(0, 0.6, q)) + g.lift * sin(PI * min(1, q * 1.08) ** 0.85),
+    pitch: up * (1 - ease(0.05, 0.6, q)) - g.strike * ease(0.45, 0.95, q),
+  };
+}
+
+/** A walk, a run or a creep. Returns how far through the stride they are. */
+function stride(p: Pose, rig: Rig, g: Gait3, m: Move, feet: Record<Side, Foot>): number {
+  const w = strideAt(m, g.cycle);
+  const leg = rig.rest('legL').y - rig.rest('footL').y;
+  const long = min(g.cycle * g.duty * TILE, leg * 1.5);
+  const a = w * PI * 2;
+  const running = g.duty < 0.5;
+  // Walking, the body is highest over a straight leg; running, it is lowest over a bent one.
+  p.shift[1] -= g.low + g.bob * cos(2 * (running ? a - g.duty * PI : a));
+  p.shift[0] += g.sway * sin(a);
+  const turn = -g.hips * cos(a);
+  const against = g.twist * cos(a - 0.25) - turn;
+  const roll = g.roll * sin(a);
+  p.add('hips', g.lean * 0.45, turn, roll);
+  p.add('chest', g.lean * 0.55, against, -roll * 1.4);
+  // The head stays level and looks where they're going, whatever the body does.
+  p.add('head', -g.lean * 0.85, -turn - against, roll * 0.4);
+  for (const [s, n] of SIDES) {
+    const u = (((w + (s > 0 ? 0 : 0.5)) % 1) + 1) % 1;
+    const f = footAt(u, g, long);
+    feet[n] = { ...f, x: feet[n].x * g.narrow };
+    // Arms swing against the legs; the forearm follows a moment after the shoulder.
+    const back = cos(a - 0.2) * s;
+    const late = cos(a - 0.75) * s;
+    p.add(`arm${n}`, back * g.arms + 0.04, 0, s * 0.03);
+    p.add(`fore${n}`, -g.elbow - max(-0.6, -late) * g.arms * 0.45);
+  }
+  return w;
+}
+
+/** What somebody does with their hands and head as they walk. */
+function manner(name: ModelName, p: Pose, t: number): void {
   switch (name) {
     case 'watch':
-      // The torch stays up, sweeping the floor ahead.
-      p.turn.set('armR', [-0.55, sin(t * 1.6) * 0.3, -0.05]);
-      p.turn.set('foreR', [-0.75, 0, 0]);
-      p.add('head', 0, sin(t * 1.6) * 0.25);
+      // The torch stays up and level, sweeping slowly; he looks where it points.
+      p.turn.set('armR', [-0.42, sin(t * 0.9) * 0.16, -0.05]);
+      p.turn.set('foreR', [-0.85, 0, 0]);
+      p.add('head', 0, sin(t * 0.9 - 0.3) * 0.2);
       break;
     case 'sleepy':
-      p.add('head', 0.28 + sin(w) * 0.05, 0, sin(w * 0.5) * 0.12);
-      p.size.set('eyes', [1, 0.45, 1]);
+      p.add('head', 0.2, 0, 0.05 * sin(t * 0.8));
+      p.size.set('eyes', [1, 0.5, 1]);
       break;
     case 'captain':
-      // Eyes front, arms straight.
-      for (const [, n] of SIDES) p.add(`fore${n}`, 0.28);
-      break;
-    case 'luna':
-      for (const [s, n] of SIDES) p.add(`fore${n}`, 0.1, 0, s * 0.45);
+      p.add('chest', -0.05);
       break;
     case 'nightclaw':
-      p.add('armR', -0.3, 0, -0.18);
-      p.add('foreR', -0.55 + sin(t * 3) * 0.1);
+      p.add('armR', -0.12, 0, -0.1);
+      p.add('foreR', -0.35);
       break;
+  }
+}
+
+/** On all fours along a duct: opposite hand and knee together. */
+function crawl(p: Pose, rig: Rig, w: number, feet: Record<Side, Foot>): void {
+  const a = w * PI * 2;
+  const hipY = rig.rest('hips').y;
+  const low = hipY * 0.56;
+  p.shift = [0.8 * sin(a), low - hipY + 0.4 * cos(2 * a), -11];
+  p.add('hips', 1.22, 0.07 * cos(a), 0.05 * sin(a));
+  p.add('chest', 0.24, -0.09 * cos(a), -0.05 * sin(a));
+  p.add('head', -1.22, 0.05 * cos(a));
+  const g = { ...WALK, duty: 0.64, push: 0.3, strike: 0, lift: 2 };
+  const long = 0.5 * g.duty * TILE;
+  for (const [s, n] of SIDES) {
+    const u = (((w + (s > 0 ? 0 : 0.5)) % 1) + 1) % 1;
+    const f = footAt(u, g, long);
+    feet[n] = { x: feet[n].x * 1.15, y: f.y, z: f.z - 19, pitch: 0.95 };
+    const h = footAt((u + 0.5) % 1, g, long);
+    const from = rig.where(p, `arm${n}`);
+    hand(p, rig, n, [from.x * 0.9, 3 + h.y, from.z + h.z + 1], 1);
+    p.add(`hand${n}`, -1.1);
+    p.add(`ear${n}`, -0.25);
+  }
+}
+
+/** Poses to pass through at set moments, eased from one to the next. */
+function through(p: Pose, k: number, keys: [number, (q: Pose) => void][]): void {
+  let i = 0;
+  while (i < keys.length - 2 && k > keys[i + 1][0]) i++;
+  const q = new Pose();
+  keys[i][1](q);
+  const r = new Pose();
+  keys[i + 1][1](r);
+  q.blend(r, ease(keys[i][0], keys[i + 1][0], k));
+  for (const [b, v] of q.turn) p.add(b, ...v);
+  p.shift = p.shift.map((v, j) => v + q.shift[j]) as R3;
+}
+
+/** A pounce: gather, spring, tuck, reach for the floor, and take the landing in the knees. */
+function leap(p: Pose, rig: Rig, k: number): void {
+  const crouch = (deep: number) => (q: Pose) => {
+    q.shift = [0, -10 * deep, -1.5 * deep];
+    q.add('hips', 0.5 * deep);
+    q.add('chest', 0.4 * deep);
+    q.add('head', -0.75 * deep);
+    for (const [s, n] of SIDES) {
+      q.add(`arm${n}`, 0.75 * deep, 0, s * 0.12);
+      q.add(`fore${n}`, -0.35);
+      q.add(`ear${n}`, -0.2 * deep);
+      plant(q, rig, n, flat(rig, n));
+    }
+  };
+  const air =
+    (hips: number, legs: [number, number], shins: [number, number], arms: number, elbow: number) =>
+    (q: Pose) => {
+      q.add('hips', hips);
+      q.add('chest', 0.12);
+      q.add('head', -hips * 0.8);
+      SIDES.forEach(([s, n], i) => {
+        q.add(`leg${n}`, legs[i] - hips * 0.4);
+        q.add(`shin${n}`, shins[i]);
+        q.add(`foot${n}`, 0.45);
+        q.add(`arm${n}`, arms + i * 0.18, 0, s * 0.14);
+        q.add(`fore${n}`, elbow);
+        q.add(`ear${n}`, -0.3);
+      });
+    };
+  through(p, k, [
+    [0, crouch(0.05)],
+    [0.17, crouch(1)],
+    [0.3, air(0.62, [0.5, 0.15], [0.15, 0.7], -1.7, -0.3)],
+    [0.52, air(0.5, [-0.75, -0.35], [1.5, 1.35], -1.25, -0.6)],
+    [0.78, air(0.12, [-0.75, -0.55], [0.45, 0.4], -0.75, -0.45)],
+    [0.88, crouch(0.9)],
+    [1, crouch(0.15)],
+  ]);
+}
+
+/** Up a ladder: a hand and the opposite foot at a time. */
+function climb(p: Pose, rig: Rig, t: number): void {
+  const w = t * 1.7;
+  const a = w * PI * 2;
+  p.shift = [0.9 * sin(a), 0, -2];
+  p.add('hips', 0.06, 0, 0.05 * sin(a));
+  p.add('chest', 0.04, 0, -0.08 * sin(a));
+  p.add('head', -0.3);
+  const top = rig.rest('armL').y;
+  for (const [s, n] of SIDES) {
+    // Hold and pull down, then let go and reach up.
+    const rung = (u: number) => {
+      const q = ((u % 1) + 1) % 1;
+      return q < 0.65 ? 0.5 - q / 0.65 : -0.5 + ease(0.65, 1, q);
+    };
+    const free = (u: number) => sin(PI * max(0, ((((u % 1) + 1) % 1) - 0.65) / 0.35));
+    const u = w + (s > 0 ? 0 : 0.5);
+    hand(p, rig, n, [s * 6, top + 6 + rung(u) * 11, 9 - free(u) * 2.5], 1);
+    plant(p, rig, n, { x: s * 4.5, y: 7 + rung(u + 0.5) * 9, z: 6 - free(u + 0.5) * 3, pitch: 0.1 });
   }
 }
 
 /** A few seconds of something to do, every so often: 0 outside it, rising to 1 and back inside. */
-function spell(t: number, every: number, from: number, long: number): number {
+function spell(t: number, every: number, from: number, long: number, soft = 0.6): number {
   const u = (((t % every) + every) % every) - from;
   if (u < 0 || u > long) return 0;
-  return Math.min(1, Math.min(u, long - u) / 0.3);
+  return ease(0, soft, min(u, long - u));
+}
+/** A slow look about: held one way, then the other, rather than swinging to and fro. */
+function gaze(t: number, every: number): number {
+  const at = (n: number) => sin(n * 7.3) * 0.7 + sin(n * 3.1) * 0.3;
+  const n = Math.floor(t / every);
+  return at(n) + (at(n + 1) - at(n)) * ease(0, 0.16, t / every - n);
 }
 
-/** What each one does while they wait. */
-function pastime(name: ModelName, p: Pose, m: Move, t: number): void {
-  if (m.mood === 'angry') {
-    // Searching: leaning out to look one way, then the other.
-    const look = sin(t * 2.2);
-    p.add('head', 0.05, look * 0.75);
-    p.add('chest', 0.06, look * 0.25);
+/** Standing: weight on one leg and then the other, breathing, looking about; or asleep, alarmed, caught. */
+function stand(name: ModelName, p: Pose, rig: Rig, m: Move, t: number, feet: Record<Side, Foot>): void {
+  const breath = sin(t * 1.7);
+  const wide = name === 'robo' ? 1 : 1.15;
+  for (const [s, n] of SIDES) {
+    feet[n].x *= wide;
+    feet[n].z = s * 1.3;
+    p.add(`arm${n}`, 0.03, 0, s * 0.05);
+    p.add(`fore${n}`, -0.22);
+  }
+  if (m.off) {
+    // Powered down: everything hangs.
+    p.shift[1] -= 1.5;
+    p.add('chest', 0.32);
+    p.add('head', 0.42, 0, 0.05);
+    for (const [, n] of SIDES) p.add(`fore${n}`, 0.18);
     return;
   }
-  if (m.mood) return;
+  if (m.asleep) {
+    const slow = sin(t * 1.1);
+    p.shift[1] -= 1.6;
+    p.add('chest', 0.16 + slow * 0.025);
+    p.add('head', 0.42 + slow * 0.03, 0.08, 0.13);
+    p.size.set('eyes', [1, 0.08, 1]);
+    for (const [, n] of SIDES) p.add(`fore${n}`, 0.12);
+    return;
+  }
+  // Turning on the spot, the feet pick up in turn rather than swivelling.
+  const pivot = (m.pivot ?? 0) * PI;
+  const step = min(1, m.turning ?? 0) * 2.6;
+  feet.L.y = max(0, sin(pivot)) * step;
+  feet.R.y = max(0, -sin(pivot)) * step;
+
+  const tense = !!m.mood && m.mood !== 'proud' && m.mood !== 'won';
+  const weight = name === 'robo' ? 0 : tense ? 0.25 : gaze(t * 0.9 + 3, 4.6);
+  p.shift[0] += weight * 2;
+  p.shift[1] -= 0.5 + breath * 0.12;
+  p.add('hips', 0, 0, weight * 0.045);
+  p.add('chest', breath * 0.014, 0, -weight * 0.06);
+  for (const [s, n] of SIDES) p.add(`arm${n}`, 0, 0, s * (breath * 0.012 + 0.012));
+  const top = rig.rest('armL').y;
+
+  switch (m.mood) {
+    case 'caught': {
+      // Paws up to the shoulders, weight back. It's a fair cop.
+      p.shift[2] -= 1;
+      p.add('chest', -0.05);
+      p.add('head', 0.12, sin(t * 0.7) * 0.07);
+      const k = ease(0, 0.45, m.since ?? 1);
+      for (const [s, n] of SIDES) {
+        hand(p, rig, n, [s * 14.5, top + 5 + breath * 0.2, 7], k);
+        p.add(`hand${n}`, -1.2 * k);
+        p.add(`ear${n}`, -0.25 * k, 0, -s * 0.25 * k);
+      }
+      return;
+    }
+    case 'gotcha':
+      // A firm point, the other fist on his hip.
+      p.add('hips', 0.04);
+      p.add('chest', 0.06, -0.12);
+      p.add('head', -0.03, 0.1);
+      hand(p, rig, 'L', [6, top - 1, 21], ease(0, 0.3, m.since ?? 1));
+      if (name !== 'watch') hand(p, rig, 'R', [-11, rig.rest('hips').y + 4, 2], 1);
+      return;
+    case 'won': {
+      // A fist drawn in, and a look back over the shoulder.
+      const k = ease(0.1, 0.5, m.since ?? 1);
+      p.add('head', -0.1 * k, 0.25 * k * sin(t * 0.8));
+      p.add('chest', -0.07 * k);
+      hand(p, rig, 'L', [8, top + 7 + sin(t * 2.2) * 0.8, 10], k);
+      hand(p, rig, 'R', [-6, top + 1, 3], k);
+      return;
+    }
+    case 'proud':
+      // Lapel in one paw, the sack's neck in the other.
+      p.add('chest', -0.04, 0.05);
+      p.add('head', -0.05, gaze(t, 3.8) * 0.3, 0.03);
+      hand(p, rig, 'L', [5, top - 7 + breath * 0.15, 8.5], 1);
+      hand(p, rig, 'R', [-6.5, top + 1.5 + breath * 0.15, 3], 1);
+      return;
+    case 'angry':
+      // Searching: knees soft, leaning in, looking hard one way and then the other.
+      p.shift[1] -= 1.6;
+      p.add('hips', 0.06);
+      p.add('chest', 0.12, gaze(t, 1.3) * 0.22);
+      p.add('head', -0.1, gaze(t, 1.3) * 0.6);
+      for (const [s, n] of SIDES) {
+        p.add(`arm${n}`, -0.18, 0, s * 0.1);
+        p.add(`fore${n}`, -0.5);
+      }
+      return;
+    case 'wary':
+      p.add('chest', 0.04, gaze(t, 1.7) * 0.12);
+      p.add('head', -0.03, gaze(t, 1.7) * 0.55);
+      if (name === 'watch') torchUp(p);
+      return;
+  }
+  p.add('head', 0, gaze(t, 3.1) * 0.35, gaze(t, 3.1) * 0.03);
+  p.add('earL', 0, 0, -0.16 * spell(t, 5.3, 2, 0.3, 0.12));
+  pastime(name, p, rig, t);
+}
+function torchUp(p: Pose): void {
+  p.add('armR', -0.4);
+  p.add('foreR', -0.6);
+}
+
+/** Small things each one does while they wait. */
+function pastime(name: ModelName, p: Pose, rig: Rig, t: number): void {
+  const top = rig.rest('armL').y;
+  const hip = rig.rest('hips').y;
   switch (name) {
     case 'leo': {
-      // Straightens his bow tie; stretches.
-      const tie = spell(t, 13, 5, 1.7);
-      p.add('armR', -0.95 * tie, 0.55 * tie, 0);
-      p.add('foreR', (-1.35 + sin(t * 16) * 0.08) * tie);
-      p.add('head', -0.12 * tie, 0, sin(t * 8) * 0.05 * tie);
-      const stretch = spell(t, 13, 10, 1.6);
-      for (const [s, n] of SIDES) {
-        p.add(`arm${n}`, -0.3 * stretch, 0, s * 1.7 * stretch);
-        p.add(`fore${n}`, 0.2 * stretch, 0, s * 1.1 * stretch);
-      }
-      p.add('chest', -0.16 * stretch);
+      // Straightens his bow tie.
+      const k = spell(t, 14, 6, 2.2);
+      hand(p, rig, 'R', [-2.5 + sin(t * 5) * 0.4 * k, top + 1.5, 10.5], k);
+      p.add('head', -0.08 * k, 0, 0.04 * k);
       break;
     }
-    case 'watch': {
-      // Sweeps the torch about; taps a foot.
-      p.add('armR', -0.5, sin(t * 0.9) * 0.4);
-      p.add('foreR', -0.4);
-      p.add('footL', -Math.max(0, sin(t * 9)) * 0.35 * spell(t, 7, 3, 2));
+    case 'watch':
+      torchUp(p);
+      p.add('armR', 0, gaze(t, 2.6) * 0.25);
       break;
-    }
     case 'sleepy': {
-      // Can barely stay up: nods, and now and then a great big yawn.
-      p.size.set('eyes', [1, 0.5, 1]);
-      p.add('head', 0.14 + Math.max(0, sin(t * 0.9)) * 0.2);
-      const yawn = spell(t, 8, 4, 1.9);
-      p.add('head', -0.45 * yawn);
-      p.add('chest', -0.12 * yawn);
-      for (const [s, n] of SIDES) {
-        p.add(`arm${n}`, -0.2 * yawn, 0, s * 1.6 * yawn);
-        p.add(`fore${n}`, 0, 0, s * 1 * yawn);
-      }
+      // Nods, and catches himself.
+      const u = (t % 5) / 5;
+      p.size.set('eyes', [1, 0.5 - 0.3 * ease(0.2, 0.75, u) * (1 - ease(0.8, 0.86, u)), 1]);
+      p.add('head', 0.1 + 0.32 * ease(0.2, 0.78, u) * (1 - ease(0.8, 0.9, u)));
+      p.add('chest', 0.08);
       break;
     }
     case 'captain':
-      // Hands behind his back, rocking on his heels.
-      for (const [s, n] of SIDES) {
-        p.add(`arm${n}`, 0.5, 0, -s * 0.05);
-        p.add(`fore${n}`, 0.15, -s * 0.9, 0);
-      }
-      p.add('hips', sin(t * 1.8) * 0.05);
-      p.add('chest', -0.1);
+      // Hands behind his back.
+      for (const [s, n] of SIDES) hand(p, rig, n, [s * 3, hip + 5, -12], 1);
+      p.add('chest', -0.05);
       break;
-    case 'robo': {
-      // The head turns in clicks, like a clock hand.
-      const k = t * 0.8;
-      const at = (n: number) => [0, 0.6, 0, -0.6][((n % 4) + 4) % 4];
-      const n = Math.floor(k);
-      p.add('head', 0, at(n) + (at(n + 1) - at(n)) * Math.min(1, (k - n) * 6));
-      break;
-    }
     case 'nightclaw': {
-      // Flexes the claw.
-      const k = spell(t, 6, 2, 1.8);
-      p.add('armR', -0.75 * k, 0, -0.2 * k);
-      p.add('foreR', (-0.9 + sin(t * 10) * 0.12) * k);
-      p.add('head', 0.08 * k, -0.35 * k);
+      // Raises the claw and looks it over.
+      const k = spell(t, 9, 4, 2.6);
+      hand(p, rig, 'R', [-9, top - 3, 12], k);
+      p.add('head', 0.1 * k, -0.3 * k);
       break;
     }
     case 'mittens':
-      // Bounces her yarn.
-      p.add('foreR', -0.35 - Math.abs(sin(t * 5)) * 0.6);
-      p.shift[1] += Math.abs(sin(t * 5)) * 1.2;
+      p.add('foreR', -0.35);
       break;
-    case 'luna':
-      p.add('hips', 0, 0, sin(t * 1.4) * 0.07);
+    case 'prof': {
+      const k = spell(t, 11, 5, 1.9);
+      hand(p, rig, 'L', [6, rig.rest('eyes').y + 5, 11], k);
       break;
-    case 'prof':
-      // Adjusts his goggles.
-      p.add('armL', -1.7 * spell(t, 9, 4, 1.6), -0.3 * spell(t, 9, 4, 1.6));
-      p.add('foreL', -1.2 * spell(t, 9, 4, 1.6));
-      break;
+    }
   }
 }
 
 /** Something done with the paws. `left` runs from 1 (just started) to 0; it stays above 1 while a lock is open. */
-function work(p: Pose, job: Job, left: number, t: number): void {
-  const done = 1 - Math.min(1, left);
-  const k = Math.min(1, left * 2.5);
+function work(p: Pose, rig: Rig, job: Job, left: number, t: number, feet: Record<Side, Foot>): void {
+  const done = 1 - min(1, left);
+  const top = rig.rest('armL').y;
+  const hip = rig.rest('hips').y;
   switch (job) {
-    case 'pick':
-      // Crouched over a lock: both paws busy, ears pricked, tail tip twitching.
-      p.shift[1] -= 4 * k;
-      p.add('hips', 0.18 * k);
-      p.add('chest', 0.3 * k);
-      p.add('head', 0.05 * k, sin(t * 5) * 0.08 * k, 0.16 * k);
-      for (const [s, n] of SIDES) {
-        p.add(`leg${n}`, -0.72 * k);
-        p.add(`shin${n}`, 1 * k);
-        p.add(`foot${n}`, -0.35 * k);
-        p.add(`arm${n}`, (-1.15 + sin(t * 23 + s) * 0.12) * k, -s * 0.35 * k, 0);
-        p.add(`fore${n}`, (-0.6 + sin(t * 31 * (s > 0 ? 1 : 0.8)) * 0.22) * k);
-      }
-      p.add('tail3', 0, sin(t * 14) * 0.4 * k);
+    case 'pick': {
+      // Down at the lock's height, one paw holding and the other feeling for the pin. Fine movements, with pauses.
+      const k = ease(0, 0.4, left);
+      p.shift[1] -= 8 * k;
+      p.shift[2] -= 2 * k;
+      p.add('hips', 0.28 * k);
+      p.add('chest', 0.24 * k);
+      p.add('head', -0.12 * k, 0, (0.09 + sin(t * 0.7) * 0.03) * k);
+      feet.L.z = 6 * k;
+      feet.R.z = -7 * k;
+      feet.R.y = BALL * sin(0.6 * k);
+      feet.R.pitch = 0.6 * k;
+      const feel = sin(t * 7) * sin(t * 1.3) * 0.5 + sin(t * 2.1) * 0.35;
+      hand(p, rig, 'L', [3.2, hip + 4, 15], k);
+      hand(p, rig, 'R', [-2.4 + feel * 0.7, hip + 5.4 + feel * 0.5, 15.5], k);
       break;
+    }
     case 'grab': {
-      // Reaches out, then swings it over his shoulder into the sack.
-      const out = sin(Math.min(1, done / 0.5) * Math.PI);
-      const over = sin(Math.max(0, (done - 0.4) / 0.6) * Math.PI);
-      p.add('chest', 0.35 * out - 0.12 * over, -0.5 * over);
-      p.add('armL', -1.5 * out, -0.2 * out);
-      p.add('armR', -1.5 * out - 2.5 * over, 0.2 * out, -0.25 * over);
-      p.add('foreR', 0.3 * out - 1.1 * over);
-      p.add('sack', 0.25 * over);
-      p.shift[1] += over * 1.5;
+      // Reaches, closes on it, brings it in and passes it back to the sack.
+      const out = ease(0, 0.28, done) * (1 - ease(0.42, 0.68, done));
+      const back = ease(0.5, 0.78, done) * (1 - ease(0.84, 1, done));
+      p.shift[2] += 2 * out;
+      p.shift[1] -= 1.5 * out;
+      p.add('hips', 0.1 * out);
+      p.add('chest', 0.24 * out, -0.35 * back);
+      p.add('head', 0, -0.25 * back);
+      hand(p, rig, 'L', [4, top - 7, 18], out);
+      hand(p, rig, 'R', [-3, top - 6, 19], out);
+      hand(p, rig, 'R', [-9, top + 3, -4], back);
       break;
     }
     case 'smash': {
-      // Winds up, and brings it down.
-      const up = done < 0.35 ? done / 0.35 : Math.max(0, 1 - (done - 0.35) / 0.12);
-      const down = done < 0.35 ? 0 : Math.max(0, 1 - Math.max(0, done - 0.47) / 0.53) * (1 - up);
-      p.add('chest', -0.3 * up + 0.55 * down);
-      for (const [, n] of SIDES) {
-        p.add(`arm${n}`, -2.6 * up - 1 * down);
-        p.add(`fore${n}`, -0.6 * up + 0.3 * down);
-      }
-      p.shift[1] += up * 3 - down * 3;
+      // One short hard blow with the elbow behind it, and a look away from the glass.
+      const up = ease(0, 0.3, done) * (1 - ease(0.32, 0.42, done));
+      const hit = ease(0.32, 0.42, done) * (1 - ease(0.55, 1, done));
+      p.shift[2] += -1.5 * up + 3 * hit;
+      p.shift[1] -= 1 * up + 2 * hit;
+      p.add('chest', -0.06 * up + 0.24 * hit, -0.45 * up + 0.35 * hit);
+      p.add('head', 0.08 * hit, 0.3 * up - 0.6 * hit);
+      hand(p, rig, 'R', [-9, top + 6, -1], up);
+      hand(p, rig, 'R', [-2, top - 7, 18], hit);
+      hand(p, rig, 'L', [6, top + 6, 9], hit * 0.8);
       break;
     }
     case 'press': {
-      const out = sin(done * Math.PI);
-      p.add('armR', -1.6 * out, 0.15 * out);
-      p.add('foreR', 0.3 * out);
-      p.add('chest', 0.1 * out, 0.2 * out);
+      const out = ease(0, 0.35, done) * (1 - ease(0.6, 1, done));
+      p.shift[2] += 1.5 * out;
+      p.add('chest', 0.06 * out, 0.16 * out);
+      hand(p, rig, 'R', [-4, top + 1, 19], out);
       break;
     }
     case 'toss': {
-      // Over the shoulder and away.
-      const back = done < 0.35 ? done / 0.35 : Math.max(0, 1 - (done - 0.35) / 0.15);
-      const thrown = done < 0.35 ? 0 : Math.max(0, 1 - (done - 0.35) / 0.65) * (1 - back);
-      p.add('armR', -2.7 * back - 1.4 * thrown);
-      p.add('foreR', -0.9 * back + 0.3 * thrown);
-      p.add('armL', -0.7 * back);
-      p.add('chest', -0.15 * back + 0.25 * thrown, -0.45 * back + 0.45 * thrown);
-      p.add('legL', -0.4 * back);
+      // Underarm, low and quiet, following through.
+      const back = ease(0, 0.3, done) * (1 - ease(0.34, 0.5, done));
+      const out = ease(0.34, 0.5, done) * (1 - ease(0.65, 1, done));
+      p.shift[1] -= 2.5 * back + 0.5 * out;
+      p.shift[2] += -1 * back + 2 * out;
+      p.add('chest', 0.14 * back, -0.3 * back + 0.25 * out);
+      hand(p, rig, 'R', [-12, hip + 6, -11], back);
+      hand(p, rig, 'R', [-6, top + 2, 19], out);
+      feet.L.z = 5 * max(back, out);
       break;
     }
-  }
-}
-
-/** Standing about: breathing, shifting weight, glancing around; or asleep, alarmed, caught. */
-function idle(p: Pose, m: Move, t: number, cat: boolean): void {
-  const breath = sin(t * 2.2);
-  if (m.off) {
-    p.add('chest', 0.42);
-    p.add('head', 0.5, 0, 0.12);
-    for (const [, n] of SIDES) p.add(`fore${n}`, 0.35);
-    return;
-  }
-  if (m.asleep) {
-    // Dozing on his feet, chin on his chest.
-    p.add('chest', 0.16 + sin(t * 1.4) * 0.03);
-    p.add('head', 0.42 + sin(t * 1.4) * 0.05, 0.12, 0.2);
-    p.add('hips', 0, 0, 0.05);
-    p.size.set('eyes', [1, 0.08, 1]);
-    for (const [, n] of SIDES) p.add(`fore${n}`, 0.25);
-    return;
-  }
-  p.add('chest', breath * 0.018, 0, sin(t * 0.8) * 0.02);
-  p.shift[1] += breath * 0.25;
-  if (m.mood === 'caught') {
-    // Paws up. It's a fair cop.
-    for (const [s, n] of SIDES) {
-      p.add(`arm${n}`, -0.35, 0, s * 1.75);
-      p.add(`fore${n}`, 0.2, 0, s * 1.15);
-      p.add(`ear${n}`, -0.3, 0, -s * 0.5);
-    }
-    p.add('head', 0.1, sin(t * 2) * 0.1);
-    return;
-  }
-  if (m.mood === 'gotcha') {
-    // Got him: a pointing arm, and a laugh that shakes the belly.
-    p.add('armL', -1.45, -0.15);
-    p.add('foreL', 0.35);
-    p.add('armR', 0.1, 0, -0.5);
-    p.add('foreR', -1.1);
-    p.add('chest', -0.12 + Math.abs(sin(t * 9)) * 0.07);
-    p.add('head', -0.1);
-    p.shift[1] += Math.abs(sin(t * 9)) * 1.1;
-    return;
-  }
-  if (m.mood === 'won') {
-    // Away clean: a leap and both fists up.
-    const hop = Math.abs(sin(t * 6.5));
-    p.shift[1] += hop * 7;
-    for (const [s, n] of SIDES) {
-      p.add(`arm${n}`, -0.35, 0, s * 1.75);
-      p.add(`fore${n}`, 0.2, 0, s * (0.9 + hop * 0.4));
-      p.add(`leg${n}`, -0.5 * hop, 0, s * 0.15);
-      p.add(`shin${n}`, 0.9 * hop);
-    }
-    p.add('head', -0.2);
-    return;
-  }
-  if (m.mood === 'proud') {
-    // As on the title art: one fist up, the other on the sack.
-    p.add('armL', -0.45, 0, 1.65);
-    p.add('foreL', 0.2, 0, 1.2);
-    p.add('armR', -0.35, 0.25, 0);
-    p.add('foreR', -1.35);
-    p.add('legL', 0, 0, 0.16);
-    p.add('legR', 0, 0, -0.16);
-    p.add('head', -0.05, sin(t * 0.7) * 0.18, 0.06);
-    return;
-  }
-  const glance = sin(t * 0.55) * sin(t * 0.23 + 1);
-  p.add('head', 0, glance * (m.mood === 'wary' ? 0.8 : 0.3), glance * 0.05);
-  if (m.mood === 'angry') {
-    p.add('chest', 0.14);
-    for (const [s, n] of SIDES) {
-      p.add(`arm${n}`, -0.35, 0, s * 0.3);
-      p.add(`fore${n}`, -0.6);
-    }
-  }
-  if (cat) {
-    const flick = (t * 0.4) % 1 > 0.94 ? 0.3 : 0;
-    p.add('earL', 0, 0, -flick);
-    p.add('legL', -0.06, 0, 0.05);
-    p.add('legR', 0.05, 0, -0.05);
-  } else {
-    p.add('legL', 0, 0, 0.06);
-    p.add('legR', 0, 0, -0.06);
   }
 }
 
 /** The guard dog, on four legs. */
-function dog(m: Move, t: number, p: Pose): void {
-  const w = (m.phase ?? 0) * Math.PI * 2 * 0.9;
-  const legs: [string, number][] = [
-    ['FL', 0],
-    ['BR', 0.35],
-    ['FR', Math.PI],
-    ['BL', Math.PI + 0.35],
-  ];
+function dog(rig: Rig, m: Move, t: number, p: Pose): void {
+  type Leg = 'FL' | 'FR' | 'BL' | 'BR';
+  const legs: Leg[] = ['FL', 'FR', 'BL', 'BR'];
+  const at: Record<Leg, Omit<Foot, 'x'>> = {
+    FL: { y: 0, z: 0, pitch: 0 },
+    FR: { y: 0, z: 0, pitch: 0 },
+    BL: { y: 0, z: 0, pitch: 0 },
+    BR: { y: 0, z: 0, pitch: 0 },
+  };
   if (m.gait) {
-    const k = m.gait === 'run' ? 0.95 : 0.6;
-    for (const [n, off] of legs) {
-      p.add(`leg${n}`, sin(w + off) * k);
-      p.add(`shin${n}`, Math.max(0, Math.cos(w + off)) * k * 1.1);
+    const run = m.gait === 'run';
+    // A walk puts the feet down one by one, back then front; a run drives off both hind legs.
+    const when: Record<Leg, number> = run
+      ? { BL: 0, BR: 0.12, FL: 0.48, FR: 0.6 }
+      : { BL: 0, FL: 0.25, BR: 0.5, FR: 0.75 };
+    const g: Gait3 = run
+      ? { ...RUN, cycle: 1.45, duty: 0.3, lift: 5.5, push: 0.5 }
+      : { ...WALK, cycle: 0.72, duty: 0.63, lift: 2.4, push: 0.35, strike: 0.05 };
+    const w = strideAt(m, g.cycle);
+    const a = w * PI * 2;
+    const long = min(g.duty * g.cycle * TILE, 27);
+    for (const n of legs) at[n] = footAt((((w - when[n]) % 1) + 1) % 1, g, long);
+    if (run) {
+      p.shift[1] -= 1.8 - 1.8 * sin(a - 0.9);
+      p.add('hips', 0.12 * sin(a + 0.5));
+      p.add('head', -0.05 - 0.09 * sin(a + 0.2));
+    } else {
+      p.shift[1] -= 1 + 0.3 * cos(2 * a);
+      p.shift[0] += 0.7 * sin(a);
+      p.add('hips', 0, 0.04 * cos(a), 0.03 * sin(a));
+      // Nose to the floor on patrol, casting slowly from side to side.
+      p.add('head', 0.36 + 0.03 * sin(2 * a), sin(t * 1.2) * 0.22);
     }
-    p.shift[1] += Math.abs(sin(w)) * (m.gait === 'run' ? 3 : 1.2);
-    p.add('hips', sin(w * 2) * 0.04, 0, sin(w) * 0.03);
-    // Nose to the floor on patrol, up on the chase.
-    if (m.gait === 'run') p.add('head', -0.1 - sin(w * 2) * 0.1);
-    else p.add('head', 0.42 + sin(t * 9) * 0.03, sin(t * 2.4) * 0.3);
   } else if (m.asleep) {
-    p.shift[1] -= 8;
-    for (const [n] of legs) {
-      p.add(`leg${n}`, n[0] === 'F' ? -1.2 : 1.2);
-      p.add(`shin${n}`, n[0] === 'F' ? 0 : -0.4);
-    }
-    p.add('head', 0.5 + sin(t * 1.4) * 0.05);
+    // Curled down on his belly.
+    p.shift[1] -= 12;
+    for (const n of legs) at[n] = { y: 0, z: n[0] === 'F' ? 9 : 7, pitch: 0 };
+    p.add('head', 0.42 + sin(t * 1.1) * 0.03, 0.15);
     p.size.set('eyes', [1, 0.08, 1]);
-    return;
   } else {
-    // Nose down, sniffing about, or up and staring.
-    const alert = !!m.mood;
+    const step = min(1, m.turning ?? 0) * 2;
+    legs.forEach((n, i) => (at[n].y = max(0, sin((m.pivot ?? 0) * PI + i * 1.6)) * step));
+    p.shift[1] -= 0.6 + sin(t * 2) * 0.15;
     if (m.mood === 'angry' || m.mood === 'gotcha') {
-      // Barking: the head snaps up and the front half hops.
-      const bark = Math.max(0, sin(t * 11)) * (sin(t * 2.4) > -0.3 ? 1 : 0);
-      p.add('head', -0.35 * bark);
-      p.add('hips', -0.08 * bark);
-      p.shift[1] += bark * 1.6;
-    } else if (!m.mood && spell(t, 9, 4, 3)) {
-      // Sits down for a moment.
-      const k = spell(t, 9, 4, 3);
-      p.add('hips', -0.5 * k);
-      p.shift[1] -= 4 * k;
-      for (const [n] of legs) {
-        p.add(`leg${n}`, (n[0] === 'F' ? 0.5 : -0.75) * k);
-        p.add(`shin${n}`, (n[0] === 'F' ? 0 : 1.1) * k);
-      }
+      // Barking: two short ones, then a stare.
+      const u = t % 1.7;
+      const bark = [0, 0.38].reduce((v, s) => v + max(0, 1 - abs(u - s - 0.09) / 0.09), 0);
+      p.shift[2] += 1.2 + bark * 0.6;
+      p.add('hips', 0.05 - bark * 0.03);
+      p.add('head', -0.06 - bark * 0.16);
+    } else if (m.mood) p.add('head', -0.1, gaze(t, 1.6) * 0.3);
+    else {
+      const sit = spell(t, 12, 5, 4.5, 0.9);
+      p.add('hips', -0.42 * sit);
+      p.shift[1] -= 4.5 * sit;
+      p.shift[2] -= 1 * sit;
+      for (const n of ['BL', 'BR'] as const) at[n].z = 5 * sit;
+      p.add('head', 0.2 + 0.2 * sit, gaze(t, 2.2) * 0.4);
     }
-    p.add('head', alert ? -0.12 : 0.22 + sin(t * 9) * 0.03, sin(t * 0.9) * (alert ? 0.15 : 0.45));
-    p.shift[1] += sin(t * 2.4) * 0.25;
   }
-  p.add('tail0', 0, sin(t * (m.mood === 'angry' ? 0 : 9)) * 0.45);
+  for (const n of legs) {
+    const r = rig.rest(`paw${n}`);
+    // Front legs fold at the elbow, back legs at the knee.
+    rig.reach(
+      p,
+      [`leg${n}`, `shin${n}`, `paw${n}`],
+      [r.x, r.y + at[n].y, r.z + at[n].z],
+      n[0] === 'F' ? -1 : 1,
+    );
+    const over = ['hips', `leg${n}`, `shin${n}`].reduce((sum, b) => sum + (p.turn.get(b)?.[0] ?? 0), 0);
+    p.turn.set(`paw${n}`, [at[n].pitch - over, 0, 0]);
+  }
+  p.add('tail0', m.gait === 'run' ? -0.5 : 0, sin(t * (m.mood ? 1.5 : 4)) * (m.mood ? 0.08 : 0.25));
+  if (!m.asleep && t % 4.1 < 0.14) p.size.set('eyes', [1, 0.15, 1]);
 }

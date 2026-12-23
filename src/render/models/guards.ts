@@ -29,6 +29,7 @@ function skeleton(k: Kit, y: { hips: number; arms: number; neck: number; eyes: n
   for (const [s, n] of SIDES) {
     k.bone(`arm${n}`, 'chest', [s * wide, y.arms, 0]);
     k.bone(`fore${n}`, `arm${n}`, [s * (wide + 3.4), y.arms - 7, 0]);
+    k.bone(`hand${n}`, `fore${n}`, [s * (wide + 4.8), y.arms - 14.6, 3]);
     k.bone(`leg${n}`, 'hips', [s * 5.2, y.hips - 1, 0]);
     k.bone(`shin${n}`, `leg${n}`, [s * 5.4, y.hips * 0.52, 0.6]);
     k.bone(`foot${n}`, `shin${n}`, [s * 5.6, 3, 0]);
@@ -139,7 +140,7 @@ function bulldog(name: 'watch' | 'sleepy' | 'captain'): Kit {
     );
     k.ball([s * 15.4, Y.arms - 15.4, 3.2], [3.8, 4, 4], {
       paint: captain ? 0xffffff : TAN,
-      bone: `fore${n}`,
+      bone: `hand${n}`,
     });
     if (captain) {
       // Fringed gold epaulettes.
@@ -181,6 +182,7 @@ function bulldog(name: 'watch' | 'sleepy' | 'captain'): Kit {
   // A stub of a tail.
   k.bone('tail0', 'hips', [0, hips + 2, -8]);
   k.ball([0, hips + 2.6, -9.6], [2.2, 2.4, 2.4], { paint: captain ? cloth : TAN, bone: 'tail0' });
+  k.reshape({ hips, legs: captain ? 1.45 : 1.55, arms: 1.12, head: 0.8, neck: 'head' });
   return k;
 }
 
@@ -193,7 +195,7 @@ function torch(k: Kit, arms: number): void {
       [-15.8, y, 10.5],
     ],
     [1.7, 1.7],
-    { paint: 0x2b2b3a, bone: 'foreR', gloss: 0.6 },
+    { paint: 0x2b2b3a, bone: 'handR', gloss: 0.6 },
   );
   k.tube(
     [
@@ -201,9 +203,9 @@ function torch(k: Kit, arms: number): void {
       [-15.8, y, 13],
     ],
     [2, 3.2],
-    { paint: 0x43435a, bone: 'foreR', gloss: 0.6, round: false },
+    { paint: 0x43435a, bone: 'handR', gloss: 0.6, round: false },
   );
-  k.ball([-15.8, y, 13], [2.9, 2.9, 1.2], { paint: 0xfff3b0, bone: 'foreR', glow: 1 });
+  k.ball([-15.8, y, 13], [2.9, 2.9, 1.2], { paint: 0xfff3b0, bone: 'handR', glow: 1 });
 }
 
 function bulldogHead(k: Kit, name: 'watch' | 'sleepy' | 'captain', c: number): void {
@@ -381,7 +383,8 @@ function dog(): Kit {
         bone: (_p, t) => [`leg${n}`, `shin${n}`, ease(0.4, 0.62, t)],
       },
     );
-    k.ball([x * 1.08, 1.9, z + 1.6], [3.1, 2.1, 4], { paint: JOWL, bone: `shin${n}` });
+    k.bone(`paw${n}`, `shin${n}`, [x * 1.08, 2.4, z]);
+    k.ball([x * 1.08, 1.9, z + 1.6], [3.1, 2.1, 4], { paint: JOWL, bone: `paw${n}` });
   }
   k.tube(
     [
@@ -457,6 +460,7 @@ function dog(): Kit {
     [2.6, 2.3, 1.2],
     { paint: TAN, bone: 'tail0' },
   );
+  k.reshape({ hips: 15.5, legs: 1.3, head: 0.84, neck: 'head' });
   return k;
 }
 
@@ -511,7 +515,7 @@ function robo(): Kit {
       [3, 4.2],
       { paint: 0xb87a2a, bone: `fore${n}`, ...metal },
     );
-    k.ball([s * 17.8, 22, 3.2], [3.7, 3.7, 3.8], { paint: dark, bone: `fore${n}`, ...metal });
+    k.ball([s * 17.8, 22, 3.2], [3.7, 3.7, 3.8], { paint: dark, bone: `hand${n}`, ...metal });
   }
   // The boiler: a sphere with a riveted band and a glowing gauge.
   k.ball([0, 30, 0], [14, 14.4, 13], {
@@ -566,5 +570,6 @@ function robo(): Kit {
     { paint: (_d, _t, p) => (p.y > 56 && p.y < 59.7 ? 0xc02a3c : 0x2b2838), bone: 'head', gloss: 0.4 },
   );
   k.ball([0, 58.4, 7.2], [1.9, 1.9, 0.8], { paint: GOLD, bone: 'head', ...metal });
+  k.reshape({ hips, legs: 1.35, arms: 1.1, head: 0.88, neck: 'head' });
   return k;
 }

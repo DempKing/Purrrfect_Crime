@@ -206,6 +206,7 @@ export function buildCat(name: CatName): Kit {
     k.bone(`ear${n}`, 'head', [s * 8, y(57), -1]);
     k.bone(`arm${n}`, 'chest', [s * 7.6 * W, y(33), 0]);
     k.bone(`fore${n}`, `arm${n}`, [s * 11 * W, y(26.5), 0]);
+    k.bone(`hand${n}`, `fore${n}`, [s * 12.8 * W, y(19.4), 2.2]);
     k.bone(`leg${n}`, 'hips', [s * 4.3 * W, hipY - 0.5, 0]);
     k.bone(`shin${n}`, `leg${n}`, [s * 4.6 * W, y(9), 0.6]);
     k.bone(`foot${n}`, `shin${n}`, [s * 4.8 * W, y(2.6), 0]);
@@ -234,6 +235,7 @@ export function buildCat(name: CatName): Kit {
     detail: 1.3,
   });
   DRESS[name](k, y, W);
+  k.reshape({ hips: hipY, legs: name === 'prof' ? 1.32 : 1.5, arms: 1.22, head: 0.78, neck: 'head' });
   return k;
 }
 
@@ -319,8 +321,8 @@ function arms(k: Kit, L: CatLook, W: number, y: Up): void {
       [3.3, 2.9, 2.6],
       { paint: L.arm, bone: (_p, t) => [`arm${n}`, `fore${n}`, ease(0.36, 0.64, t)], detail: 1.3 },
     );
-    k.ball([s * 13 * W, y(18.4), 2.5], [3.1, 3.4, 3.3], { paint: L.hand, bone: `fore${n}` });
-    k.ball([s * 11 * W, y(19), 4.6], [1.3, 1.9, 1.4], { paint: L.hand, bone: `fore${n}`, detail: 0.7 });
+    k.ball([s * 13 * W, y(18.4), 2.5], [3.1, 3.4, 3.3], { paint: L.hand, bone: `hand${n}` });
+    k.ball([s * 11 * W, y(19), 4.6], [1.3, 1.9, 1.4], { paint: L.hand, bone: `hand${n}`, detail: 0.7 });
   }
 }
 
@@ -364,7 +366,7 @@ function head(k: Kit, L: CatLook, y: Up, name: CatName): void {
   // Ears.
   for (const [s, n] of SIDES) {
     const base = new Vector3(s * 7.6, c + 7.6, -0.5);
-    const tip = new Vector3(s * 12.4, c + 22.5, -2);
+    const tip = new Vector3(s * 12.4, c + 19, -2.5);
     const across = new Vector3(s * 5.4, -2.6, 0);
     k.sheet(
       8,
