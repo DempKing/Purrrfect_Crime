@@ -18,6 +18,7 @@ import { say, updateHud } from './hud';
 import { confirmLeave, floatText, leavingWithoutTap, shake } from './moves';
 import { anim, settings, sfx } from './common';
 import { LOCK_FEEL, type LockKind, playLockpick } from '../ui/lockpick';
+import type { Job } from '../render/models/pose';
 import { leo, play } from './actors';
 import { afterLeoActs } from './notices';
 
@@ -33,6 +34,17 @@ function pinsNeeded(kind: LockKind): number {
         : VAULT_DIALS;
 }
 
+/** How Leo uses his paws for each action (locks are picked until something comes out of them). */
+const JOB: Partial<Record<Action['kind'], Job>> = {
+  take: 'grab',
+  'smash-case': 'smash',
+  lights: 'press',
+  panel: 'press',
+  fuse: 'press',
+  'swipe-card': 'press',
+  tap: 'press',
+};
+
 /** Runs one of Leo's actions, with its sound and effects. Locks go through the lock picking minigame first. */
 export function runAction(a: Action): void {
   if (game.busy || game.state.status !== 'playing') return;
@@ -40,6 +52,11 @@ export function runAction(a: Action): void {
   if (a.kind in LOCK_FEEL && settings.lockpickGame) {
     const kind = a.kind as LockKind;
     game.busy = true; // nothing else happens while the lock is open
+    // Leo works at it for as long as the lock is up.
+    leo.job = 'pick';
+    leo.work = 1000;
+    if (a.at.x !== game.state.leo.x || a.at.y !== game.state.leo.y)
+      leo.facing = faceToward(game.state.leo, a.at);
     void playLockpick({
       kind,
       pinsDone: game.state.picks[key(a.at.x, a.at.y)] ?? 0,
@@ -53,6 +70,7 @@ export function runAction(a: Action): void {
       sound: (n) => sfx(n === 'pin' ? 'pick' : n === 'slip' ? 'clank' : 'tick'),
     }).then((res) => {
       game.busy = false;
+      leo.work = 0;
       if (res !== 'cancel') performAction(a, res === 'slip');
       else updateHud();
     });
@@ -120,8 +138,10 @@ function performAction(a: Action, slipped: boolean): void {
     a.kind !== 'climb-up' &&
     a.kind !== 'climb-down' &&
     a.kind !== 'drop'
-  )
+  ) {
     leo.work = 1;
+    leo.job = JOB[a.kind] ?? (game.state.inventory.length > invBefore.length ? 'grab' : 'pick');
+  }
   if (game.state.inventory.length && a.kind !== 'take' && /^Got /.test(game.state.log.join(' '))) sfx('take');
   game.selected = null;
   game.version++;
@@ -173,13 +193,16 @@ export function runAbility(kind: Ability, at?: Point): void {
           from,
           to: { ...game.state.leo },
           facing: faceToward(from, game.state.leo),
-          t: 0,
-          dur: anim(0.35),
+          dur: anim(0.78),
           leap: true,
         },
       ],
       afterLeoActs,
     );
+  if (at) {
+    leo.work = 1;
+    leo.job = 'toss';
+  }
   afterLeoActs();
   if (at) leo.facing = faceToward(game.state.leo, at);
 }

@@ -4,8 +4,8 @@
    blackletter masthead and NightClaw keeps his copperplate hand. */
 
 :root {
-  --night: #1a1240;
-  --night-2: #2b1d63;
+  --night: #0d1036;
+  --night-2: #1d2160;
   --ink: #1c1233;
   --paper: #fff3d6;
   --paper-2: #ffe2a8;
@@ -16,8 +16,8 @@
   --red: #ff4d5e;
   --red-dark: #c22a3c;
   --blue-ink: #3a6ff0;
-  --brass: #ffc93c;
-  --mustard: #ffd23f;
+  --brass: #ffc04a;
+  --mustard: #ffcf5a;
   --blueprint: #2457c5;
   --teal: #1fc8b4;
   --purple: #7b3fe4;
@@ -58,6 +58,20 @@ body {
 #stage {
   position: fixed;
   inset: 0;
+  /* The night city, out of focus, behind the building. */
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(12, 14, 48, 0.2), rgba(8, 9, 32, 0.72) 85%),
+    linear-gradient(rgba(16, 18, 62, 0.25), rgba(10, 11, 38, 0.7)),
+    var(--city, none) center / cover,
+    var(--night);
+}
+/* A soft vignette over the map, under the HUD. */
+#stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(5, 6, 26, 0.55) 100%);
 }
 #stage canvas {
   display: block;

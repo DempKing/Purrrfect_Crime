@@ -19,7 +19,7 @@ import type { HeistView } from '../view';
 import { type Drawable, NEIGHBORS } from './types';
 import { corners, diamond, diamondOutline, prism, tintColor } from './shapes';
 import { sprite } from './characters';
-import { WALL_H } from './style';
+import { FACADE_H, LIGHT_ON_WALL, mix, shade, WALL_H } from './style';
 
 /** A textured floor tile (false until the texture loads). */
 export function floorTile(view: HeistView, g: Graphics, x: number, y: number, skin: FloorSkin): boolean {
@@ -32,9 +32,121 @@ export function floorTile(view: HeistView, g: Graphics, x: number, y: number, sk
   const m = new Matrix((ex.x - o.x) * k, (ex.y - o.y) * k, (ey.x - o.x) * k, (ey.y - o.y) * k, o.x, o.y);
   const c = corners(view, x, y, x + 1, y + 1, 0);
   g.poly(c.flatMap((q) => [q.x, q.y]))
-    .fill({ texture: tex, matrix: m, textureSpace: 'global', color: 0xc4c4d2 })
-    .stroke({ width: 1, color: 0x000000, alpha: 0.22 });
+    .fill({ texture: tex, matrix: m, textureSpace: 'global', color: 0xffffff })
+    .stroke({ width: 1, color: 0x05061a, alpha: 0.2 });
   return true;
+}
+/** The direction each side of a tile faces, with the two corners (of `corners`) it runs between. */
+const SIDES = [
+  { x: 0, y: -1, i: 0, j: 1 },
+  { x: 1, y: 0, i: 1, j: 2 },
+  { x: 0, y: 1, i: 2, j: 3 },
+  { x: -1, y: 0, i: 3, j: 0 },
+];
+/**
+ * A wall block that joins up with its neighbors: papered faces lit by the floor in front of them, with a
+ * skirting, a molding and a shadow at the foot, and one dark unbroken top with a bright edge.
+ */
+export function wallBlock(
+  view: HeistView,
+  g: Graphics,
+  x: number,
+  y: number,
+  h: number,
+  alpha: number,
+  heightAt: (x: number, y: number) => number,
+): void {
+  const skin = view.look.wall;
+  const paper = surface(skin.tex);
+  const c = Math.cos(view.proj.angle);
+  const s = Math.sin(view.proj.angle);
+  const b = corners(view, x, y, x + 1, y + 1, 0);
+  const t = corners(view, x, y, x + 1, y + 1, h);
+  const full = h > WALL_H / 2;
+  for (const f of SIDES) {
+    const rx = c * f.x - s * f.y;
+    const ry = s * f.x + c * f.y;
+    if (rx + ry <= 0.001 || heightAt(x + f.x, y + f.y) >= h) continue;
+    let [l, r] = [b[f.i], b[f.j]];
+    if (r.x < l.x) [l, r] = [r, l];
+    // Outside walls catch the moon; inside ones take the light of the room they face.
+    const lit = view.light[y + f.y]?.[x + f.x];
+    const light = shade(lit === undefined ? 0x6670b0 : LIGHT_ON_WALL[lit], rx > ry ? 0xffffff : 0xb4b4cc);
+    const band = (z0: number, z1: number) => [l.x, l.y - z0, r.x, r.y - z0, r.x, r.y - z1, l.x, l.y - z1];
+    if (paper) {
+      const m = new Matrix(
+        (r.x - l.x) / paper.width,
+        (r.y - l.y) / paper.width,
+        0,
+        WALL_H / paper.height,
+        l.x,
+        l.y - WALL_H,
+      );
+      g.poly(band(0, h)).fill({ texture: paper, matrix: m, textureSpace: 'global', color: light, alpha });
+    } else g.poly(band(0, h)).fill({ color: shade(skin.top, light), alpha });
+    if (!full) continue;
+    g.poly(band(0, 16)).fill({ color: 0x080a24, alpha: 0.26 });
+    g.poly(band(0, 5)).fill({ color: shade(mix(skin.top, 0x20183c, 0.72), light) });
+    g.poly(band(h - 5, h)).fill({ color: shade(mix(skin.top, 0xffffff, 0.2), light) });
+  }
+  // The top: the same dark color right across, so rooms stand out and the walls recede.
+  const top = mix(skin.top, 0x191d56, full ? 0.76 : 0.64);
+  const pts = t.flatMap((q) => [q.x, q.y]);
+  if (alpha === 1) g.poly(pts).fill({ color: top }).stroke({ width: 1, color: top });
+  else g.poly(pts).fill({ color: top, alpha });
+  const edge = mix(skin.top, 0xc6ccff, 0.35);
+  for (const f of SIDES)
+    if (heightAt(x + f.x, y + f.y) < h) g.moveTo(t[f.i].x, t[f.i].y).lineTo(t[f.j].x, t[f.j].y);
+  g.stroke({ width: 1.6, color: edge, alpha: full ? 0.85 : 0.5, cap: 'round' });
+}
+/** The soft shadow a wall throws on the floor beside it (`dx`, `dy`: which side the wall is on). */
+export function wallShadow(view: HeistView, g: Graphics, x: number, y: number, dx: number, dy: number): void {
+  for (const d of [0.1, 0.22, 0.38]) {
+    const x0 = dx > 0 ? x + 1 - d : x;
+    const y0 = dy > 0 ? y + 1 - d : y;
+    const c = corners(view, x0, y0, dx ? x0 + d : x + 1, dy ? y0 + d : y + 1, 0);
+    g.poly(c.flatMap((q) => [q.x, q.y])).fill({ color: 0x03041a, alpha: 0.17 });
+  }
+}
+/** The building under the floor: its two near sides, with lit windows, fading into the night. */
+export function facade(view: HeistView, g: Graphics, level: Level): void {
+  const all = corners(view, 0, 0, level.w, level.h, 0);
+  const c = Math.cos(view.proj.angle);
+  const s = Math.sin(view.proj.angle);
+  const steps = 8;
+  for (const f of SIDES) {
+    const rx = c * f.x - s * f.y;
+    const ry = s * f.x + c * f.y;
+    if (rx + ry <= 0.001) continue;
+    const a = all[f.i];
+    const b = all[f.j];
+    const quad = (t0: number, t1: number, z0: number, z1: number) => [
+      a.x + (b.x - a.x) * t0,
+      a.y + (b.y - a.y) * t0 + z0,
+      a.x + (b.x - a.x) * t1,
+      a.y + (b.y - a.y) * t1 + z0,
+      a.x + (b.x - a.x) * t1,
+      a.y + (b.y - a.y) * t1 + z1,
+      a.x + (b.x - a.x) * t0,
+      a.y + (b.y - a.y) * t0 + z1,
+    ];
+    const wall = mix(mix(view.look.wall.top, 0x1b1e4e, 0.78), 0x090a22, rx > ry ? 0 : 0.3);
+    for (let i = 0; i < steps; i++)
+      g.poly(quad(0, 1, (i * FACADE_H) / steps, ((i + 1) * FACADE_H) / steps)).fill({
+        color: wall,
+        alpha: 1 - i / steps,
+      });
+    // The ledge the building stands on, and a row of windows, some with somebody working late.
+    g.poly(quad(0, 1, 0, 5)).fill({ color: mix(view.look.wall.top, 0x3a3f80, 0.6) });
+    const n = f.x ? level.h : level.w;
+    for (let i = 0; i < n; i++) {
+      const lit = tileHash(i, f.x + 2, f.y + 7) < 0.3;
+      g.poly(quad((i + 0.3) / n, (i + 0.7) / n, 15, 38)).fill({
+        color: lit ? 0xffc766 : 0x0c0e2c,
+        alpha: lit ? 0.8 : 0.6,
+      });
+    }
+  }
 }
 /** Decorations on some visible wall faces: pictures, clocks, windows and so on. */
 export function wallDecor(

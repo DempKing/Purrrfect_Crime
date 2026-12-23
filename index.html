@@ -12,31 +12,57 @@
 
     <header class="hud">
       <div class="card status">
-        <div class="title">Purrrfect Crime</div>
-        <div class="small" id="level-name"></div>
-        <div class="row">
-          <span>Turn <b id="turn">1</b></span>
-          <span class="ap-label">AP <span id="ap"></span></span>
-          <span id="light" class="light l0">In shadow</span>
+        <img id="hud-face" class="hud-face" alt="" />
+        <div class="status-body">
+          <div class="title" id="level-name"></div>
+          <div class="row">
+            <span id="light" class="light l0">In shadow</span>
+            <span class="small" id="inventory"></span>
+          </div>
+          <div class="small rival-line hidden" id="rival"></div>
         </div>
-        <div class="small" id="inventory"></div>
-        <div class="small rival-line hidden" id="rival"></div>
       </div>
       <div class="buttons">
-        <button id="rotate-left" title="Turn the camera (Q)">⟲ Q</button>
-        <button id="rotate-right" title="Turn the camera (E)">E ⟳</button>
-        <button id="zoom-out" title="Zoom out (−, or the mouse wheel)">−</button>
-        <button id="zoom-in" title="Zoom in (+, or the mouse wheel)">+</button>
-        <button id="bag-btn" title="What Leo is carrying (I)">Bag</button>
-        <button id="end" class="primary" title="End your turn (Space)">End turn</button>
-        <button id="restart" title="Restart the level (R, twice)">Restart</button>
-        <button id="quit" title="Leave the heist">Quit</button>
-        <button id="settings-btn" title="Settings: sound, speed, accessibility" aria-label="Settings">
-          ⚙
+        <button id="bag-btn" title="What Leo is carrying (I)" aria-label="Leo's bag">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 7c-1-1.5-2-2.5-1.5-4h9C17 4.5 16 5.5 15 7M9 7h6M9 7c-4 3-5.5 6-5.5 9 0 3.5 2.5 5 8.5 5s8.5-1.5 8.5-5c0-3-1.5-6-5.5-9"
+            />
+          </svg>
         </button>
-        <button id="help-toggle" title="How to play" aria-label="How to play">?</button>
+        <button id="help-toggle" title="How to play" aria-label="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8.5 9a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.3-1.7 2.8M12 18.5v.1" />
+          </svg>
+        </button>
+        <button id="settings-btn" title="Settings: sound, speed, accessibility" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />
+          </svg>
+        </button>
+        <button id="restart" title="Restart the level (R, twice)" aria-label="Restart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg
+          ><span class="armed-label">Really restart?</span>
+        </button>
+        <button id="quit" title="Leave the heist" aria-label="Quit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4" /></svg>
+        </button>
       </div>
     </header>
+    <div class="camera-pad" role="group" aria-label="Camera">
+      <button id="zoom-in" title="Zoom in (+, or the mouse wheel)" aria-label="Zoom in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      </button>
+      <button id="zoom-out" title="Zoom out (−, or the mouse wheel)" aria-label="Zoom out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <button id="rotate-left" title="Turn the camera (Q)" aria-label="Turn the camera left">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 4 13.5" /></svg>
+      </button>
+      <button id="rotate-right" title="Turn the camera (E)" aria-label="Turn the camera right">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5M19.4 10A8 8 0 1 0 20 13.5" /></svg>
+      </button>
+    </div>
 
     <div id="alarm" class="alarm hidden" role="alert"></div>
     <div id="banner" aria-live="polite"></div>
@@ -58,6 +84,13 @@
       <div id="abilities" class="abilities hidden"></div>
       <div id="actions" class="actions hidden"></div>
       <div class="message" id="message" role="status" aria-live="polite"></div>
+      <div class="turn-dock">
+        <div class="turn-info">
+          <span>Turn <b id="turn">1</b></span>
+          <span id="ap" class="ap"></span>
+        </div>
+        <button id="end" class="primary" title="End your turn (Space)">End turn</button>
+      </div>
     </footer>
 
     <aside id="help" class="card help hidden">

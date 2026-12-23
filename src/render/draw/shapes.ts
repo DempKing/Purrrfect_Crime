@@ -1,15 +1,68 @@
 // Basic shapes on the iso grid: tile diamonds, outlines and boxes.
-import { Graphics, Matrix } from 'pixi.js';
+import { Graphics, Matrix, Texture } from 'pixi.js';
 import type { Level } from '../../core/level';
 import { project } from '../iso';
 import { surface, type WallSkin } from '../surfaces';
 import type { HeistView } from '../view';
 import { WALL_H } from './style';
 
+let glowTexture: Texture | null = null;
+/** A soft round glow: white in the middle, fading to nothing at the edge. Tint it to color it. */
+function glowTex(): Texture {
+  if (glowTexture) return glowTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d')!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  // An eased falloff, so there's no visible ring where it ends.
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${Math.pow(1 - i / 8, 1.8)})`);
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  return (glowTexture = Texture.from(c));
+}
+/** A soft glow on screen, `rx` by `ry` pixels from its middle to its edge. */
+export function glow(
+  g: Graphics,
+  x: number,
+  y: number,
+  rx: number,
+  ry: number,
+  color: number,
+  alpha: number,
+): void {
+  g.setFillStyle({ color: 0xffffff, alpha });
+  g.texture(glowTex(), color, x - rx, y - ry, rx * 2, ry * 2);
+  g.setFillStyle({ color: 0xffffff, alpha: 1 });
+}
+/** One tile's share of a pool of light centered on a tile, so the pool stops where the light does. */
+export function poolOnTile(
+  view: HeistView,
+  g: Graphics,
+  x: number,
+  y: number,
+  at: { x: number; y: number },
+  radius: number,
+  color: number,
+  alpha: number,
+): void {
+  const p = view.proj;
+  const o = project(p, at.x + 0.5 - radius, at.y + 0.5 - radius);
+  const ex = project(p, at.x + 0.5 + radius, at.y + 0.5 - radius);
+  const ey = project(p, at.x + 0.5 - radius, at.y + 0.5 + radius);
+  const k = 1 / 128;
+  const m = new Matrix((ex.x - o.x) * k, (ex.y - o.y) * k, (ey.x - o.x) * k, (ey.y - o.y) * k, o.x, o.y);
+  g.poly(corners(view, x, y, x + 1, y + 1, 0).flatMap((q) => [q.x, q.y])).fill({
+    texture: glowTex(),
+    matrix: m,
+    textureSpace: 'global',
+    color,
+    alpha,
+  });
+}
 /** Tint for something standing on x,y, matching the light there. */
 export function tintColor(view: HeistView, x: number, y: number): number {
   const l = view.light[y]?.[x] ?? 1;
-  return l === 0 ? 0x7d84a0 : l === 1 ? 0xdcdbe6 : 0xffffff;
+  return l === 0 ? 0x969fd2 : l === 1 ? 0xdcdef2 : 0xffffff;
 }
 /** Is this an outer wall on the camera's side? (Those are always drawn low.) */
 export function nearOuterWall(view: HeistView, level: Level, x: number, y: number): boolean {

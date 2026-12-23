@@ -9,11 +9,137 @@ import { prop, type PropName } from '../props';
 import { blocksMove, type Level } from '../../core/level';
 import type { HeistView } from '../view';
 import { type Drawable, NEIGHBORS } from './types';
-import { corners, diamond, prism, tintColor } from './shapes';
-import { COL, LOOT_COLORS, RAFTER_Z } from './style';
+import { corners, diamond, glow, prism, tintColor } from './shapes';
+import { COL, LOOT_COLORS, mix, RAFTER_Z, shade } from './style';
 import { lootName } from './overlays';
 import { sprite } from './characters';
 
+/** A marble column: a square foot, a fluted shaft lit from the left, and a capital with a gold ring. */
+export function column(view: HeistView, g: Graphics, x: number, y: number, h: number, alpha: number): void {
+  const tint = tintColor(view, x, y);
+  const stone = [0xffffff, 0xf4eee2, 0xe0d8ca, 0xc2b8b4, 0x9d95a4, 0x7d7690].map((c) => shade(c, tint));
+  const box = (r: number, z: number, tall: number) =>
+    prism(
+      view,
+      g,
+      x + 0.5 - r,
+      y + 0.5 - r,
+      x + 0.5 + r,
+      y + 0.5 + r,
+      tall,
+      stone[1],
+      stone[2],
+      stone[4],
+      alpha,
+      z,
+    );
+  const foot = project(view.proj, x + 0.5, y + 0.5);
+  g.ellipse(foot.x, foot.y + 2, 34, 17).fill({ color: 0x03041a, alpha: 0.3 });
+  box(0.3, 0, 7);
+  if (h < 30) return;
+  const r = 15;
+  const z0 = 7;
+  const z1 = h - 11;
+  for (let i = 0; i < 6; i++) {
+    // Strips across the shaft, each ending on the curve of the ellipse at its foot and top.
+    const u0 = -1 + i / 3;
+    const u1 = u0 + 1 / 3;
+    const dip = (u: number) => Math.sqrt(Math.max(0, 1 - u * u)) * r * 0.5;
+    g.poly([
+      foot.x + u0 * r,
+      foot.y - z0 + dip(u0),
+      foot.x + u1 * r,
+      foot.y - z0 + dip(u1),
+      foot.x + u1 * r,
+      foot.y - z1 + dip(u1),
+      foot.x + u0 * r,
+      foot.y - z1 + dip(u0),
+    ]).fill({ color: stone[[1, 0, 1, 2, 3, 4][i]], alpha });
+    if (i) g.moveTo(foot.x + u0 * r, foot.y - z0 + dip(u0)).lineTo(foot.x + u0 * r, foot.y - z1 + dip(u0));
+  }
+  g.stroke({ width: 1, color: stone[5], alpha: 0.45 * alpha });
+  g.ellipse(foot.x, foot.y - z1, r + 3, (r + 3) / 2).fill({ color: shade(0xd9b45a, tint), alpha });
+  box(0.27, h - 11, 6);
+  box(0.32, h - 5, 5);
+}
+/** A picture standing upright on a tile, facing the camera: a tank, a statue, a tree. */
+export function standingFlat(
+  view: HeistView,
+  g: Graphics,
+  name: FlatName,
+  x: number,
+  y: number,
+  tint: number,
+  alpha = 1,
+): void {
+  const tex = flat(name);
+  if (!tex) return;
+  const h = STANDING_FLATS[name] ?? 60;
+  const w = (h * tex.width) / tex.height;
+  const sp = project(view.proj, x + 0.5, y + 0.5);
+  g.ellipse(sp.x, sp.y, w * 0.45, w * 0.2).fill({ color: 0x03041a, alpha: 0.35 });
+  g.setFillStyle({ color: 0xffffff, alpha });
+  g.texture(tex, tint, sp.x - w / 2, sp.y - h + w * 0.12, w, h);
+  g.setFillStyle({ color: 0xffffff, alpha: 1 });
+}
+/** A theater seat: a velvet cushion, a back behind it, and gold arms. */
+export function seat(view: HeistView, g: Graphics, x: number, y: number): void {
+  const tint = tintColor(view, x, y);
+  const [top, a, b, gold] = [0xd8465c, 0xa82b43, 0x74203a, 0xd9a94a].map((c) => shade(c, tint));
+  // The back is on the far side whichever way the camera looks, so the cushion always shows.
+  const s = Math.cos(view.proj.angle) + Math.sin(view.proj.angle);
+  const back = s > 0 ? y + 0.14 : y + 0.7;
+  const drawBack = () => prism(view, g, x + 0.08, back, x + 0.92, back + 0.16, 26, top, a, b, 1);
+  drawBack();
+  prism(view, g, x + 0.14, y + 0.26, x + 0.86, y + 0.76, 13, top, a, b, 1);
+  for (const side of [0.05, 0.87])
+    prism(view, g, x + side, y + 0.24, x + side + 0.08, y + 0.78, 18, gold, a, b, 1);
+}
+/** A slot machine: a lacquered cabinet with a lit screen, spinning reels and a blinking crown. */
+export function slotMachine(view: HeistView, g: Graphics, x: number, y: number): void {
+  const n = Math.floor(tileHash(x, y, 9) * 4);
+  const body = [0xb8263f, 0x7a35c8, 0x1f7f9c, 0xc77a1c][n];
+  prism(
+    view,
+    g,
+    x + 0.1,
+    y + 0.1,
+    x + 0.9,
+    y + 0.9,
+    27,
+    mix(body, 0xffffff, 0.12),
+    body,
+    mix(body, 0x120a30, 0.45),
+    1,
+  );
+  const c = Math.cos(view.proj.angle);
+  const sn = Math.sin(view.proj.angle);
+  for (const f of NEIGHBORS) {
+    if (c * f.x - sn * f.y + (sn * f.x + c * f.y) <= 0.3) continue;
+    // Each face that shows has a screen, drawn in the face's own coordinates.
+    let [tx, ty] = [-f.y, f.x];
+    const bx = x + 0.5 + f.x * 0.4;
+    const by = y + 0.5 + f.y * 0.4;
+    const o = project(view.proj, bx, by, 14);
+    if (project(view.proj, bx + tx, by + ty).x < project(view.proj, bx, by).x) [tx, ty] = [-tx, -ty];
+    const along = project(view.proj, bx + tx, by + ty, 14);
+    g.save();
+    g.setTransform(new Matrix((along.x - o.x) / 58.8, (along.y - o.y) / 58.8, 0, 1, o.x, o.y));
+    g.roundRect(-17, -10, 34, 14, 2).fill({ color: 0xfff2c8 }).stroke({ width: 1.5, color: 0xffc93c });
+    for (let i = 0; i < 3; i++) {
+      const reel = Math.floor(view.time * (1.2 + i * 0.4) + tileHash(x, y, i) * 9) % 3;
+      g.roundRect(-14.5 + i * 10, -8, 9, 10, 1).fill({ color: 0xffffff });
+      g.circle(-10 + i * 10, -3, 3).fill({ color: [0xe0314b, 0x2f9e58, 0xf0a020][reel] });
+    }
+    g.rect(-17, 7, 34, 2).fill({ color: 0xffc93c, alpha: 0.9 });
+    g.restore();
+    g.beginPath();
+  }
+  const top = project(view.proj, x + 0.5, y + 0.5, 28);
+  const on = Math.sin(view.time * 6 + n * 2 + x) > 0;
+  glow(g, top.x, top.y, 20, 12, on ? 0xffd76a : 0xff5fa8, 0.6);
+  g.ellipse(top.x, top.y, 5, 3).fill({ color: on ? 0xfff3b8 : 0xff9fd0 });
+}
 /** A glass display case with its loot (or empty / smashed). */
 export function displayCase(
   view: HeistView,
@@ -24,7 +150,27 @@ export function displayCase(
   taken: boolean,
   broken: boolean,
 ): void {
-  prism(view, g, x + 0.12, y + 0.12, x + 0.88, y + 0.88, 22, 0x6b5946, COL.caseBase, 0x47392b, 1);
+  // A dark wooden cabinet with a brass lip and a velvet bed.
+  const light = tintColor(view, x, y);
+  const foot = project(view.proj, x + 0.5, y + 0.5);
+  g.ellipse(foot.x, foot.y + 3, 42, 21).fill({ color: 0x03041a, alpha: 0.28 });
+  prism(
+    view,
+    g,
+    x + 0.12,
+    y + 0.12,
+    x + 0.88,
+    y + 0.88,
+    19,
+    0x6b4a36,
+    shade(0x7a5238, light),
+    shade(0x4c3130, light),
+    1,
+  );
+  prism(view, g, x + 0.09, y + 0.09, x + 0.91, y + 0.91, 3, 0xe0b052, 0xc08f36, 0x8a6228, 1, 19);
+  const bed = corners(view, x + 0.17, y + 0.17, x + 0.83, y + 0.83, 22);
+  g.poly(bed.flatMap((q) => [q.x, q.y])).fill({ color: 0x4a1f52 });
+  if (!taken && li >= 0) glow(g, foot.x, foot.y - 26, 30, 20, 0xffe6a8, 0.4);
   const pic = li >= 0 ? lootPicture(lootName(view, li)) : undefined;
   if (!taken && pic) {
     const sp = project(view.proj, x + 0.5, y + 0.5, 34 + Math.sin(view.time * 1.6 + x) * 1.5);
@@ -49,21 +195,27 @@ export function displayCase(
         alpha: 0.8,
       });
     }
-  } else
-    prism(
-      view,
-      g,
-      x + 0.16,
-      y + 0.16,
-      x + 0.84,
-      y + 0.84,
-      30,
-      COL.caseGlass,
-      COL.caseGlass,
-      COL.caseGlass,
-      0.2,
-      22,
-    );
+  } else {
+    prism(view, g, x + 0.16, y + 0.16, x + 0.84, y + 0.84, 30, 0xd8f0ff, 0x8fc4ff, 0x6a9ae8, 0.16, 22);
+    // Bright edges round the lid and down the near corner, and a streak of reflected light.
+    const lid = corners(view, x + 0.16, y + 0.16, x + 0.84, y + 0.84, 52);
+    g.poly(lid.flatMap((q) => [q.x, q.y])).stroke({ width: 1.2, color: 0xe6f6ff, alpha: 0.75 });
+    const near = lid.reduce((p, q) => (q.y > p.y ? q : p));
+    g.moveTo(near.x, near.y)
+      .lineTo(near.x, near.y + 30)
+      .stroke({ width: 1.2, color: 0xe6f6ff, alpha: 0.6 });
+    g.poly([
+      near.x - 22,
+      near.y - 6,
+      near.x - 14,
+      near.y - 2,
+      near.x - 20,
+      near.y + 17,
+      near.x - 28,
+      near.y + 13,
+    ]);
+    g.fill({ color: 0xffffff, alpha: 0.16 });
+  }
 }
 /** The centerpiece plinth, with the prize on it until taken. */
 export function plinth(
@@ -74,7 +226,12 @@ export function plinth(
   hasGem: boolean,
   rivalTook = false,
 ): void {
-  prism(view, g, x + 0.18, y + 0.18, x + 0.82, y + 0.82, 34, 0xf3eee0, COL.plinth, 0xa9a392, 1);
+  // White marble on a dark step, with a gold band and a velvet top.
+  const base = project(view.proj, x + 0.5, y + 0.5);
+  glow(g, base.x, base.y, 92, 46, 0xffd27a, hasGem ? 0.42 + Math.sin(view.time * 2) * 0.06 : 0.1);
+  prism(view, g, x + 0.08, y + 0.08, x + 0.92, y + 0.92, 5, 0x4b4470, 0x3a3460, 0x29244a, 1);
+  prism(view, g, x + 0.2, y + 0.2, x + 0.8, y + 0.8, 24, 0xf3eee0, COL.plinth, 0x9d97a6, 1, 5);
+  prism(view, g, x + 0.17, y + 0.17, x + 0.83, y + 0.83, 5, 0x8c2440, 0xe0b052, 0xa8793a, 1, 29);
   const sp = project(view.proj, x + 0.5, y + 0.5, 50);
   const pic = hasGem ? lootPicture(lootName(view, lootAt(view.lvl!, x, y))) : undefined;
   if (pic) {
@@ -128,20 +285,9 @@ export function exhibitUnderLight(
     return true;
   }
   if (e.flat) {
-    // Drawn standing up, facing the camera: the aquarium's tanks, a statue.
-    const tex = flat(e.flat as FlatName);
-    if (!tex) return false;
-    const h = STANDING_FLATS[e.flat as FlatName] ?? 60;
-    const w = (h * tex.width) / tex.height;
-    items.push({
-      depth: d,
-      draw: (g) => {
-        const sp = project(view.proj, x + 0.5, y + 0.5);
-        g.ellipse(sp.x, sp.y, w * 0.45, w * 0.2).fill({ color: 0x000000, alpha: 0.3 });
-        g.setFillStyle({ color: 0xffffff, alpha: 1 });
-        g.texture(tex, tint, sp.x - w / 2, sp.y - h + w * 0.12, w, h);
-      },
-    });
+    const name = e.flat as FlatName;
+    if (!flat(name)) return false;
+    items.push({ depth: d, draw: (g) => standingFlat(view, g, name, x, y, tint) });
     return true;
   }
   const model = e.model as PropName;

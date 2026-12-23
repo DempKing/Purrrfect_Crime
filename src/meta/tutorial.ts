@@ -26,7 +26,7 @@ const inGallery = (s: State) => s.leo.x <= 8 && s.leo.y >= 6;
 export const TUTORIAL: TutorialStep[] = [
   {
     id: 'move',
-    text: "Evening, kid. Every turn you get two action points, the blue dots up top. Click a blue tile and you'll walk there for one of them.",
+    text: "Evening, kid. Every turn you get two action points, the gold coins by End turn. Click a blue tile and you'll walk there for one of them.",
     done: (_, ev) => ev.moved,
   },
   {
@@ -42,7 +42,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'light',
-    text: "That's Gus, the night guard. Red tiles are what he can see. Lamplight lets him see a long way, moonlight less, and in the dark he can barely see past his nose. The badge up top tells you how lit you are. Keep to the dark along the far wall and let him walk by.",
+    text: "That's Gus, the night guard. Red tiles are what he can see. Lamplight lets him see a long way, moonlight less, and in the dark he can barely see past his nose. The badge by your picture tells you how lit you are. Keep to the dark along the far wall and let him walk by.",
     done: (s) => inHallEast(s) || pastCorridor(s) || inGallery(s),
   },
   {

@@ -5,6 +5,7 @@ import { project, TILE_H, TILE_W } from '../iso';
 import { lootPicture } from '../characters';
 import type { HeistView } from '../view';
 import type { Actor, Frame, Ripple } from './types';
+import { glow } from './shapes';
 import { LOOT_COLORS } from './style';
 import { beacon, ceilingLight } from './lights';
 
@@ -15,7 +16,8 @@ export function drawSpotlights(view: HeistView, fr: Frame, level: Level, s: Stat
     const c = project(fr.p, sp.at.x + 0.5, sp.at.y + 0.5);
     const rx = ((sp.radius + 0.5) * TILE_W) / Math.SQRT2;
     const ry = ((sp.radius + 0.5) * TILE_H) / Math.SQRT2;
-    fr.fx.ellipse(c.x, c.y, rx, ry).fill({ color: 0xfff6d8, alpha: 0.1 });
+    fr.fx.ellipse(c.x, c.y, rx, ry).fill({ color: 0xfff6d8, alpha: 0.07 });
+    glow(fr.fx, c.x, c.y, rx, ry, 0xfff6d8, 0.3);
   }
 }
 
@@ -57,6 +59,25 @@ export function drawEffects(
   }
 
   drawLootHops(view, fr, level, leo);
+  if (!fr.inVent && !fr.inRafters) drawDust(view, fr);
+}
+
+/** Dust drifting through the beams of the ceiling lamps. */
+function drawDust(view: HeistView, fr: Frame): void {
+  for (const c of fr.ceiling) {
+    if (!c.on || !c.lamp) continue;
+    for (let i = 0; i < 6; i++) {
+      const seed = c.x * 3.7 + c.y * 5.3 + i * 2.1;
+      const up = (view.time * 0.05 + seed) % 1;
+      const at = project(
+        fr.p,
+        c.x + 0.5 + Math.sin(view.time * 0.3 + seed) * 0.3,
+        c.y + 0.5 + Math.cos(view.time * 0.24 + seed * 2) * 0.3,
+        12 + up * 110,
+      );
+      fr.fx.circle(at.x, at.y, 1.1).fill({ color: 0xfff0c4, alpha: Math.sin(up * Math.PI) * 0.6 });
+    }
+  }
 }
 
 /** Loot just taken hops in an arc from its stand into Leo's bag. */

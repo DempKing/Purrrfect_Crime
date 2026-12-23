@@ -6,7 +6,7 @@ import { newProfile, type Profile } from '../meta/profile';
 import type { TutorialEvents } from '../meta/tutorial';
 import type { Actor, Ripple } from '../render/view';
 import { CORNER_GALLERY } from '../levels/tutorial';
-import type { Segment } from './actors';
+import type { Track } from './walks';
 
 /** Heists on offer at the lair, in order. The tutorial can be replayed like any other. */
 export const JOBS: LevelDef[] = ALL_LEVELS;
@@ -30,7 +30,7 @@ export interface Game {
   // Animation.
   slowMotion: number; // the browser tests slow animations down to catch them mid-step
   guards: Actor[]; // how each guard is drawn (smooth positions between tiles)
-  queue: Segment[]; // moves waiting to be animated
+  queue: Track[]; // moves waiting to be animated
   busy: boolean; // an animation is playing, so input waits
   afterAnim: (() => void) | null; // what to do once the queue is done
   ripples: Ripple[]; // noise rings on the floor

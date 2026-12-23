@@ -1,6 +1,6 @@
 // Shared helpers for the screens: escaping, money formatting, the screen container, small pictures.
 import type { LootCategory } from '../../core/level';
-import { NIGHTCLAW_PICTURE } from '../pictures';
+import { portrait } from '../pictures';
 
 /** The container all screens are drawn in. */
 const root = () => document.getElementById('screens')!;
@@ -60,7 +60,7 @@ export const FENCE_SVG = `<svg viewBox="0 0 220 230" aria-hidden="true">
   </g>
 </svg>`;
 /** NightClaw's portrait, for when he speaks. */
-export const NIGHTCLAW_SVG = `<img class="portrait" src="${NIGHTCLAW_PICTURE}" alt="">`;
+export const nightclawFace = () => `<img class="portrait" src="${portrait('nightclaw')}" alt="">`;
 /** Leo's calling card: white, with his red bow tie. */
 export const CARD_SVG = `<svg viewBox="0 0 120 76" class="card-svg" aria-hidden="true">
   <rect x="2" y="2" width="116" height="72" rx="6" fill="#f7f4ec" stroke="#1b1b22" stroke-width="2"/>

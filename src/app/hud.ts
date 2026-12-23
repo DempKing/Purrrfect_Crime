@@ -59,12 +59,13 @@ export function updateHud(): void {
     { length: AP_PER_TURN },
     (_, i) => `<span class="pip ${i < game.state.ap ? 'on' : ''}"></span>`,
   ).join('');
+  $('ap').title = `${game.state.ap} of ${AP_PER_TURN} action points left`;
   const extras = [game.state.card === 'leo' ? 'keycard' : '', game.state.combination ? 'the combination' : '']
     .filter(Boolean)
     .join(', ');
   const haulNow = inventoryValue(game.level, game.state);
   $('inventory').innerHTML =
-    `Inventory <b>${inventoryUsed(game.level, game.state)}/${game.state.perks.spaces}</b> · <span class="haul-now${haulNow > game.lastHaul ? ' bump' : ''}">${money(haulNow)}</span>${extras ? ` · ${extras}` : ''}`;
+    `Bag <b>${inventoryUsed(game.level, game.state)}/${game.state.perks.spaces}</b> · <span class="haul-now${haulNow > game.lastHaul ? ' bump' : ''}">${money(haulNow)}</span>${extras ? ` · ${extras}` : ''}`;
   game.lastHaul = haulNow;
   renderBag();
   // The rival line (arrival only shown early with a good Planning Table), plus tide and lockdown.

@@ -2,15 +2,77 @@
 import { Graphics, Matrix } from 'pixi.js';
 import { charFrame, type CharFrameName, type CharName } from '../characters';
 import { project, screenDir } from '../iso';
+import { FIGURE, type ModelName, pose3d, stageReady, tallness } from '../models/stage';
+import type { Move } from '../models/pose';
 import { DIRS, type Guard, type RivalId, RIVALS } from '../../core/game';
 import { frameFor, prop, type PropName } from '../props';
 import type { HeistView } from '../view';
 import { type Actor } from './types';
+import { glow } from './shapes';
 import { COL } from './style';
 import { mark } from './overlays';
 
+interface FigureOpts {
+  lift?: number;
+  alpha?: number;
+  tint?: number;
+  crawl?: boolean;
+  hide?: number;
+  asleep?: boolean;
+  off?: boolean;
+  scale?: number;
+  aura?: number; // the color of a soft glow behind them, so they stand out from a dark floor
+  model: ModelName; // the 3D model, and how it's feeling
+  mood?: Move['mood'];
+  load?: number; // 0..1: how full the sack is
+}
+
 /**
- * Draws a character from its 3 frames, animated by gait: standing, walk, run, sneak, crawl, pounce, climb,
+ * Draws a character's 3D model, turned to any angle and posed by what it's doing. Returns where its head is
+ * (null if there's no 3D here, and the drawings stand in).
+ */
+function figure3d(view: HeistView, g: Graphics, a: Actor, o: FigureOpts): { x: number; top: number } | null {
+  const gait = a.gait ?? (o.crawl ? 'crawl' : undefined);
+  const d = DIRS[a.facing];
+  const tex = pose3d(a, o.model, Math.PI / 4 - (a.dir ?? Math.atan2(d.y, d.x)), view.proj.angle, view.time, {
+    id: gait ?? `${o.asleep ? 'z' : ''}${o.off ? 'off' : ''}${o.mood ?? ''}`,
+    gait,
+    phase: a.phase,
+    trip: a.trip,
+    leapT: a.leapT,
+    work: a.work,
+    job: a.job,
+    duck: o.hide,
+    asleep: o.asleep,
+    off: o.off,
+    mood: o.mood,
+    load: o.load,
+    vain: o.model === 'leo',
+  });
+  if (!tex) return null;
+  const s = project(view.proj, a.x, a.y, o.lift ?? 0);
+  const up = gait === 'leap' ? a.bob : 0;
+  const alpha = (o.alpha ?? 1) * (1 - (o.hide ?? 0) * 0.5);
+  const low = gait === 'crawl' || gait === 'leap';
+  const wide = o.model === 'sniffer' || low ? 23 : 17;
+  if (o.crawl) g.ellipse(s.x, s.y - 4, 26, 13).stroke({ width: 2, color: COL.duct, alpha: 0.9 });
+  else {
+    // A soft shadow, smaller the higher they are.
+    const k = 1 - Math.min(0.7, up / 50);
+    g.ellipse(s.x, s.y, wide * 1.25 * k, wide * 0.62 * k).fill({ color: 0x05061c, alpha: 0.2 * k });
+    g.ellipse(s.x, s.y, wide * k, wide * 0.48 * k).fill({ color: 0x05061c, alpha: 0.32 * k });
+  }
+  const tall =
+    tallness(o.model) * (gait === 'crawl' ? 0.62 : gait === 'sneak' ? 0.9 : 1) * (1 - (o.hide ?? 0) * 0.4);
+  if (o.aura !== undefined) glow(g, s.x, s.y - up - tall * 0.5, 46, 50, o.aura, 0.4 * alpha);
+  g.setFillStyle({ color: 0xffffff, alpha });
+  g.texture(tex, o.tint ?? 0xffffff, s.x - FIGURE.x, s.y - up - FIGURE.y, FIGURE.size, FIGURE.size);
+  g.setFillStyle({ color: 0xffffff, alpha: 1 });
+  return { x: s.x, top: s.y - up - tall };
+}
+
+/**
+ * Draws a character: in 3D, or on a device that can't, from its 3 drawn frames, animated by gait: standing, walk, run, sneak, crawl, pounce, climb,
  * and fidgeting while Leo works a lock. Returns where its head is (null until the art loads).
  */
 export function figure(
@@ -18,18 +80,10 @@ export function figure(
   g: Graphics,
   name: CharName,
   a: Actor,
-  o: {
-    lift?: number;
-    alpha?: number;
-    tint?: number;
-    crawl?: boolean;
-    hide?: number;
-    asleep?: boolean;
-    off?: boolean;
-    scale?: number;
-    flashlight?: boolean;
-  } = {},
+  o: FigureOpts,
 ): { x: number; top: number } | null {
+  const solid = figure3d(view, g, a, o);
+  if (solid) return solid;
   const still = charFrame(name, 'idle');
   if (!still) return null;
   const s = project(view.proj, a.x, a.y, o.lift ?? 0);
@@ -92,11 +146,12 @@ export function figure(
       sx = 0.94;
       break;
   }
-  if (a.work && a.work > 0 && !a.gait) {
+  const busy = Math.min(1, a.work ?? 0);
+  if (busy > 0 && !a.gait) {
     frame = Math.floor(t * 11) % 2 ? 'a' : 'b';
-    dx = Math.sin(t * 38) * 1.5 * a.work;
-    lean += 0.16 * a.work;
-    sy *= 1 - 0.07 * a.work;
+    dx = Math.sin(t * 38) * 1.5 * busy;
+    lean += 0.16 * busy;
+    sy *= 1 - 0.07 * busy;
   }
   if (o.asleep) {
     frame = 'idle';
@@ -124,22 +179,8 @@ export function figure(
       alpha: 0.35 * (1 - Math.min(0.7, a.bob / 50)),
     });
   // The drawings face left: mirror them to face right, and lean into the way they're going.
-  if (o.flashlight) {
-    // The flashlight's beam on the floor, out the way the guard is looking.
-    const d = DIRS[a.facing];
-    const len = Math.hypot(d.x, d.y);
-    const ux = d.x / len;
-    const uy = d.y / len;
-    const at = (along: number, side: number) =>
-      project(view.proj, a.x + ux * along - uy * side, a.y + uy * along + ux * side);
-    const p0 = at(0.25, -0.08);
-    const p1 = at(0.25, 0.08);
-    const p2 = at(2.1, 0.75);
-    const p3 = at(2.1, -0.75);
-    g.poly([p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y]).fill({ color: 0xfff1b8, alpha: 0.13 });
-    const c = at(1.6, 0);
-    g.ellipse(c.x, c.y, 26, 13).fill({ color: 0xfff1b8, alpha: 0.07 });
-  }
+  if (o.aura !== undefined)
+    glow(g, s.x + dx, by - fr.h * sy * 0.5, 46 * scale, 50 * scale, o.aura, 0.4 * alpha);
   const m = new Matrix()
     .scale(-dir * sx * scale, sy * scale)
     .rotate(lean * dir)
@@ -161,7 +202,7 @@ export function figure(
 /** Characters are a little darker in the dark, so you can see who's in shadow. */
 export function actorTint(view: HeistView, a: Actor, leo = false): number {
   const l = view.light[Math.floor(a.y)]?.[Math.floor(a.x)] ?? 1;
-  return l === 0 ? (leo ? 0x8c93b8 : 0x8a90aa) : l === 1 ? 0xeeeef4 : 0xffffff;
+  return l === 0 ? (leo ? 0xdfe4ff : 0xb0b6de) : l === 1 ? 0xeeeef8 : 0xffffff;
 }
 /** Draws a baked 3D sprite at x,y (z px up, turned `turn` radians). False until the sprites load. */
 export function sprite(
@@ -183,6 +224,16 @@ export function sprite(
   g.setFillStyle({ color: 0xffffff, alpha: 1 });
   return true;
 }
+/** How a guard is holding himself. */
+function moodOf(guard: Guard, grinning: boolean): Move['mood'] {
+  return grinning
+    ? 'gotcha'
+    : guard.mode === 'searching'
+      ? 'angry'
+      : guard.mode === 'suspicious'
+        ? 'wary'
+        : '';
+}
 /** A Robo-Guard (visor goes dark when powered down). */
 export function drawRobo(
   view: HeistView,
@@ -192,7 +243,12 @@ export function drawRobo(
   off: boolean,
   grinning: boolean,
 ): void {
-  const r = figure(view, g, 'robot', a, { off, tint: off ? 0x7a7e8c : actorTint(view, a) });
+  const r = figure(view, g, 'robot', a, {
+    model: 'robo',
+    mood: moodOf(guard, grinning),
+    off,
+    tint: off ? 0x7a7e8c : actorTint(view, a),
+  });
   if (!r) return;
   if (off) {
     const z = project(view.proj, a.x + 0.3, a.y - 0.3, 80);
@@ -221,19 +277,30 @@ export function faceSprite(view: HeistView, a: Actor): { x: number; y: number } 
   const d = DIRS[a.facing];
   return screenDir(view.proj, d.x, d.y);
 }
-/** Leo Tuxedo, from his drawings. */
-export function drawLeo(view: HeistView, g: Graphics, a: Actor, inVent: boolean, lift = 0): void {
+/** Leo Tuxedo. His sack fills up with what he takes. */
+export function drawLeo(
+  view: HeistView,
+  g: Graphics,
+  a: Actor,
+  o: { inVent: boolean; lift: number; load: number; mood: Move['mood'] },
+): void {
+  const { inVent, lift } = o;
   figure(view, g, 'leo', a, {
+    model: 'leo',
+    load: o.load,
+    mood: o.mood,
     lift,
     alpha: inVent ? 0.55 : 1,
     crawl: inVent,
     tint: actorTint(view, a, true),
     hide: view.leoHide,
+    aura: 0x86a4ff,
   });
 }
 /** A rival thief, with a name tag and the prize if they have it. */
 export function drawRival(view: HeistView, g: Graphics, a: Actor, id: RivalId, prize: boolean): void {
-  const r = figure(view, g, id === 'paws' ? 'prof' : id, a, { tint: actorTint(view, a), scale: 0.97 });
+  const name3d = id === 'paws' ? 'prof' : id;
+  const r = figure(view, g, name3d, a, { model: name3d, tint: actorTint(view, a), scale: 0.97 });
   if (!r) return;
   if (prize)
     g.circle(r.x, r.top - 10, 7)
@@ -247,7 +314,11 @@ export function drawRival(view: HeistView, g: Graphics, a: Actor, id: RivalId, p
 }
 /** NightClaw. */
 export function drawNightClaw(view: HeistView, g: Graphics, a: Actor, guard: Guard, grinning: boolean): void {
-  const r = figure(view, g, 'nightclaw', a, { tint: actorTint(view, a) });
+  const r = figure(view, g, 'nightclaw', a, {
+    model: 'nightclaw',
+    mood: moodOf(guard, grinning),
+    tint: actorTint(view, a),
+  });
   if (!r) return;
   mark(
     view,
@@ -263,14 +334,17 @@ export function drawNightClaw(view: HeistView, g: Graphics, a: Actor, guard: Gua
 export function drawGuard(view: HeistView, g: Graphics, a: Actor, guard: Guard, grinning: boolean): void {
   const sniffer = guard.kind === 'sniffer';
   const r = figure(view, g, sniffer ? 'dog' : 'guard', a, {
+    model:
+      guard.kind === 'sleepy' || guard.kind === 'captain' || guard.kind === 'sniffer' ? guard.kind : 'watch',
+    mood: moodOf(guard, grinning),
     asleep: guard.asleep,
     tint: actorTint(view, a),
     scale: guard.kind === 'captain' ? 1.12 : 1,
-    flashlight: false,
+    aura: guard.asleep ? undefined : 0xff9a7a,
   });
   if (!r) return;
-  if (guard.kind === 'captain') {
-    // The captain's gold star, worn on the cap.
+  if (guard.kind === 'captain' && !stageReady()) {
+    // The captain's gold star, worn on the cap (the 3D captain has his own).
     const y = r.top + 6;
     g.star(r.x, y, 5, 4.5, 2).fill({ color: 0xf2c46b }).stroke({ width: 1, color: 0x6b4b12 });
   }

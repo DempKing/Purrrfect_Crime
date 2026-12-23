@@ -37,7 +37,10 @@ const fontFaces = FONTS.flatMap(([family, pkg, weights]) =>
     return `@font-face { font-family: '${family}'; font-style: normal; font-weight: ${w}; font-display: swap; src: url(data:font/woff2;base64,${data}) format('woff2'); }`;
   }),
 ).join('\n');
-const css = fontFaces + '\n' + readFileSync(join(root, 'src/styles.css'), 'utf8');
+const css =
+  fontFaces +
+  '\n' +
+  ['styles.css', 'midnight.css'].map((f) => readFileSync(join(root, 'src', f), 'utf8')).join('\n');
 const html = readFileSync(join(root, 'index.html'), 'utf8')
   .replace('<!-- STYLES -->', () => `<style>\n${css}\n</style>`)
   .replace('<!-- SCRIPT -->', () => `<script>${js}</script>`);
