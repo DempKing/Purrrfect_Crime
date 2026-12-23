@@ -1,22 +1,22 @@
-# Graph Report - Purrrfect_Crime  (2026-11-08)
+# Graph Report - Purrrfect_Crime  (2026-12-23)
 
 ## Corpus Check
-- 132 files · ~150,261 words
+- 144 files · ~179,751 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 131 file(s) not represented in the graph (top: .glb 120, .woff2 5, (none) 3)
+- Unclassified: 132 file(s) not represented in the graph (top: .glb 120, .woff2 5, (none) 3)
 
 ## Summary
-- 1758 nodes · 5204 edges · 91 communities (88 shown, 3 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 43 edges (avg confidence: 0.85)
+- 1999 nodes · 5935 edges · 95 communities (94 shown, 1 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 121 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `81fddb87`
+- Built from commit: `bc3d6582`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- abilities.ts
+- level.ts
 - Heist App: HUD, Turns & Loot
 - Music & Sound
 - Controls, Gamepad & Settings
@@ -42,14 +42,14 @@
 - Character Drawing
 - Art Preparation Tool
 - steps
-- State
-- meta/letters.ts
+- solve.ts
+- achievements.ts
 - TypeScript Config
 - Sprite Manifest
-- Package Info
-- light.ts
-- Dev Dependencies
-- npm Scripts
+- package.json
+- abilities.ts
+- models/guards.ts
+- stage.ts
 - Steam Art Script
 - report.ts
 - 3D Model Baker Page
@@ -102,14 +102,18 @@
 - Prop sprite: WoodenTable_02
 - Test Runner
 - Lock Picking Test
-- eslint.config.mjs
+- pose.ts
 - .prettierrc.json
-- eslint@9.14.0
-- @fontsource/patrick-hand@5.3.0
+- Kit
+- lights.ts
+- flats.ts
 - assets.d.ts
+- lair.ts
+- movement.test.ts
+- meta/letters.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `project()` - 82 edges
+1. `project()` - 88 edges
 2. `$` - 72 edges
 3. `key()` - 68 edges
 4. `tileNow()` - 47 edges
@@ -125,12 +129,12 @@
   tools/solve.ts → src/core/actions.ts
 - `solve()` --calls--> `doAction()`  [EXTRACTED]
   tools/solve.ts → src/core/actions.ts
-- `distanceMap()` --calls--> `blocksMove()`  [EXTRACTED]
-  tools/solve.ts → src/core/level.ts
-- `solve()` --calls--> `blocksMove()`  [EXTRACTED]
-  tools/solve.ts → src/core/level.ts
 - `solve()` --calls--> `moveAp()`  [EXTRACTED]
   tools/solve.ts → src/core/movement.ts
+- `solve()` --calls--> `leoReach()`  [EXTRACTED]
+  tools/solve.ts → src/core/movement.ts
+- `Node` --references--> `State`  [EXTRACTED]
+  tools/solve.ts → src/core/state.ts
 
 ## Import Cycles
 - 2-file cycle: `src/app/between.ts -> src/app/turn.ts -> src/app/between.ts`
@@ -154,23 +158,23 @@
 - 3-file cycle: `src/app/hud.ts -> src/app/turn.ts -> src/app/restart.ts -> src/app/hud.ts`
 - 3-file cycle: `src/app/actions.ts -> src/app/hud.ts -> src/app/clicks.ts -> src/app/actions.ts`
 
-## Communities (91 total, 3 thin omitted)
+## Communities (95 total, 1 thin omitted)
 
-### Community 0 - "abilities.ts"
+### Community 0 - "level.ts"
 Cohesion: 0.07
-Nodes (47): ABILITY_NAMES, ABILITY_RANGE, ABILITY_TARGET, AbilityInfo, BOTTLE_CAP_NOISE, Ability, AP_PER_TURN, CRAWL (+39 more)
+Nodes (54): dropLoot(), near8(), AP_PER_TURN, BARK_RANGE, CAPTAIN_CALL, CRAWL, GUARD_STEPS, INVENTORY_SPACES (+46 more)
 
 ### Community 1 - "Heist App: HUD, Turns & Loot"
-Cohesion: 0.07
-Nodes (130): cancelTargeting(), performAction(), pinsNeeded(), runAbility(), runAction(), startAbility(), leo, play() (+122 more)
+Cohesion: 0.06
+Nodes (136): cancelTargeting(), JOB, performAction(), pinsNeeded(), runAbility(), runAction(), startAbility(), leo (+128 more)
 
 ### Community 2 - "Music & Sound"
 Cohesion: 0.06
 Nodes (69): introMusic(), finaleTheme(), HEIST_SCENES, heistTheme(), lairTheme(), menuTheme(), midi(), MUSIC (+61 more)
 
 ### Community 3 - "Controls, Gamepad & Settings"
-Cohesion: 0.06
-Nodes (45): actionForButton(), actionForKey(), cleanKeys(), cleanPad(), defaultKeys(), defaultPad(), KEY_ACTIONS, KEY_NAMES (+37 more)
+Cohesion: 0.07
+Nodes (44): actionForButton(), actionForKey(), cleanKeys(), cleanPad(), defaultKeys(), defaultPad(), KEY_ACTIONS, KEY_NAMES (+36 more)
 
 ### Community 4 - "Character & Loot Art"
 Cohesion: 0.03
@@ -178,79 +182,79 @@ Nodes (11): CHAR_FILES, CharFrame, CharFrameName, CharName, frames, icons, loot,
 
 ### Community 5 - "Floor & Wall Textures"
 Cohesion: 0.04
-Nodes (25): AQUA, CARPET, CHECKER, COBBLE, CONCRETE, CREAK, DISTRICT_LOOKS, FILES (+17 more)
+Nodes (26): AQUA, CARPET, CHECKER, COBBLE, CONCRETE, CREAK, DISTRICT_LOOKS, FILES (+18 more)
 
 ### Community 6 - "Walls, Furniture & Props Drawing"
-Cohesion: 0.16
-Nodes (38): tileHash(), lootPicture(), sprite(), crate(), crateStack(), desk(), displayCase(), drawBeam() (+30 more)
+Cohesion: 0.17
+Nodes (39): tileHash(), lootPicture(), sprite(), column(), crate(), crateStack(), desk(), displayCase() (+31 more)
 
 ### Community 7 - "Lair & Progression"
-Cohesion: 0.10
-Nodes (37): challengeProgress(), collectorWants(), demand(), DOLLARS_PER_CATNIP, fenceRate(), priceOf(), attributeCost(), AttributeInfo (+29 more)
+Cohesion: 0.11
+Nodes (25): DOLLARS_PER_CATNIP, attributeCost(), AttributeInfo, attributeInfo(), ATTRIBUTES, canLearn(), canRaise(), canUpgrade() (+17 more)
 
 ### Community 8 - "Profile, Saves & Newspaper"
-Cohesion: 0.11
-Nodes (28): LootCategory, CORNER_GALLERY_ROUTE, openMusicBox(), finalePaper(), buyLair(), CATEGORIES, completeHeist(), deleteSlot() (+20 more)
+Cohesion: 0.09
+Nodes (33): CORNER_GALLERY_ROUTE, openMusicBox(), finalePaper(), HeistFacts, MASTHEAD, money(), Photo, pick() (+25 more)
 
 ### Community 9 - "Heist Actions & Level Parsing"
-Cohesion: 0.11
-Nodes (45): canSteal(), steal(), doAction(), ALARM_TURNS, BASE_PERKS, planGuards(), CameraDef, GuardDef (+37 more)
+Cohesion: 0.12
+Nodes (39): canSteal(), steal(), actionsHere(), doAction(), lootGone(), near4(), ALARM_TURNS, BASE_PERKS (+31 more)
 
 ### Community 10 - "Web Deploy Workflow"
 Cohesion: 0.06
 Nodes (37): outputs, runs-on, steps, concurrency, cancel-in-progress, group, environment, if (+29 more)
 
 ### Community 11 - "Levels & Districts"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (29): LevelDef, CASINO, GRAND_BANK, MINT, MISCHIEF, TREASURY, AQUARIUM, CUSTOMS_WAREHOUSE (+21 more)
 
 ### Community 12 - "Menus & Story Screens"
 Cohesion: 0.12
-Nodes (34): allLoot(), laserAxis(), LAIR_PRICE, charImageUrl(), briefing(), GUARD_NOTES, cityMap(), CARD_SVG (+26 more)
+Nodes (33): allLoot(), laserAxis(), charImageUrl(), modelImage(), tall(), briefing(), GUARD_NOTES, cityMap() (+25 more)
 
 ### Community 13 - "Loot Icons"
 Cohesion: 0.16
-Nodes (31): bell(), bone(), book(), box(), coins(), crown(), cushion(), egg() (+23 more)
+Nodes (32): lootPictureUrl(), bell(), bone(), book(), box(), coins(), crown(), cushion() (+24 more)
 
 ### Community 14 - "Heist View & Projection"
-Cohesion: 0.13
-Nodes (27): pixi.js, beaconFacing(), spotlightsNow(), Notice, drawEffects(), drawLootHops(), drawSpotlights(), drawViewCones() (+19 more)
+Cohesion: 0.15
+Nodes (21): pixi.js, spotlightsNow(), Notice, drawLayerPlan(), drawViewCones(), droppedLoot(), standingItems(), wallHeight() (+13 more)
 
 ### Community 15 - "Floor Marks & Overlays"
-Cohesion: 0.18
-Nodes (29): drawCachedTile(), drawFloor(), drawFloorMarks(), drawLayerPlan(), floorColor(), belt(), paint(), decoyCard() (+21 more)
+Cohesion: 0.25
+Nodes (24): drawCachedTile(), drawFloor(), drawFloorMarks(), floorColor(), SHADOWING, belt(), paint(), decoyCard() (+16 more)
 
 ### Community 16 - "walls.ts"
-Cohesion: 0.04
-Nodes (18): NEIGHBORS, clockFace(), onWall(), FILES, FlatName, STANDING_FLATS, textures, WALL_FLATS (+10 more)
+Cohesion: 0.06
+Nodes (18): mix(), shade(), clockFace(), facade(), onWall(), SIDES, wallBlock(), ClockFace (+10 more)
 
 ### Community 17 - "Portraits & Key Art"
-Cohesion: 0.07
-Nodes (4): ABILITY_ICONS, KEY_ART, PORTRAITS, RIVAL_ROOFTOP
+Cohesion: 0.04
+Nodes (6): ABILITY_ICONS, CITY_PICTURE, KEY_ART, LANDMARKS, PAINTED, RIVAL_ROOFTOP
 
 ### Community 18 - "Intro Cinematic"
 Cohesion: 0.20
 Nodes (25): W(), clamp01(), ease(), IntroHooks, lerp(), NEWS, playIntro(), bowTie() (+17 more)
 
 ### Community 19 - "noticed.ts"
-Cohesion: 0.14
-Nodes (40): useAbility(), near8(), BARK_RANGE, CAPTAIN_CALL, GUARD_STEPS, NOISE, SEARCH_STEPS, disturbances() (+32 more)
+Cohesion: 0.18
+Nodes (35): useAbility(), NOISE, blocksSound(), tileAt(), breakLaser(), canSmell(), captainCalls(), catchLeo() (+27 more)
 
 ### Community 20 - "key"
-Cohesion: 0.17
-Nodes (33): abilityTargets(), blocksThrow(), throwable(), actionsHere(), lootGone(), near4(), take(), GuardStep (+25 more)
+Cohesion: 0.19
+Nodes (27): take(), disturbances(), GuardStep, guardWalkable(), nextStepToward(), noticeThings(), planGuards(), runGuards() (+19 more)
 
 ### Community 21 - "Museum Exhibits"
 Cohesion: 0.09
-Nodes (22): BUST, BY_DISTRICT, BY_LEVEL, CAT_IDOL, CAT_STATUE, CHEST, CONCH, districtOfLevel() (+14 more)
+Nodes (23): BUST, BY_DISTRICT, BY_LEVEL, CAT_IDOL, CAT_STATUE, CHEST, CONCH, districtOfLevel() (+15 more)
 
 ### Community 22 - "Browser Playthrough Test"
 Cohesion: 0.15
 Nodes (14): action(), clickTile(), COIN, endTurnIfStill(), errors, idle(), keyboard, letterTitles (+6 more)
 
 ### Community 23 - "Character Drawing"
-Cohesion: 0.37
-Nodes (13): charFrame(), actorTint(), drawGuard(), drawLeo(), drawNightClaw(), drawRival(), drawRobo(), faceSprite() (+5 more)
+Cohesion: 0.24
+Nodes (20): charFrame(), actorTint(), drawGuard(), drawLeo(), drawNightClaw(), drawRival(), drawRobo(), faceSprite() (+12 more)
 
 ### Community 24 - "Art Preparation Tool"
 Cohesion: 0.12
@@ -260,13 +264,13 @@ Nodes (13): byName, CHARACTERS, chars, FRAMES, known, LOOT, MODEL_LOOT, named (+
 Cohesion: 0.08
 Nodes (23): concurrency, cancel-in-progress, group, GRAPHIFY_BACKEND, GRAPHIFY_FORCE, runs-on, steps, jobs (+15 more)
 
-### Community 26 - "State"
-Cohesion: 0.17
-Nodes (14): ActionKind, Perks, pathTo(), State, args, distanceMap(), formatRoute(), Heap (+6 more)
+### Community 26 - "solve.ts"
+Cohesion: 0.14
+Nodes (16): ActionKind, blocksMove(), pathTo(), NIGHT_GALLERY_ROUTE, RouteStep, SOLUTIONS, args, distanceMap() (+8 more)
 
-### Community 27 - "meta/letters.ts"
-Cohesion: 0.10
-Nodes (25): RivalId, RIVALS, Achievement, ACHIEVEMENTS, CHALLENGE_ITEM, CHALLENGE_PLACE, challengeDone(), deliverLetters() (+17 more)
+### Community 27 - "achievements.ts"
+Cohesion: 0.15
+Nodes (14): RivalId, DISTRICTS, Achievement, ACHIEVEMENTS, checkAchievements(), Paper, HeistReport, LevelRecord (+6 more)
 
 ### Community 28 - "TypeScript Config"
 Cohesion: 0.13
@@ -276,33 +280,33 @@ Nodes (14): compilerOptions, isolatedModules, lib, module, moduleResolution, noE
 Cohesion: 0.14
 Nodes (13): croissant, ax, ay, h, mount, scale, size, w (+5 more)
 
-### Community 30 - "Package Info"
-Cohesion: 0.15
-Nodes (12): description, @fontsource/nunito@5.3.0, @types/three@0.170.0, typescript@5.9.3, license, name, private, productName (+4 more)
+### Community 30 - "package.json"
+Cohesion: 0.05
+Nodes (47): description, devDependencies, eslint@9.14.0, @eslint/js@9.14.0, @fontsource/homemade-apple@5.3.0, @fontsource/luckiest-guy@5.3.0, @fontsource/nunito@5.3.0, @fontsource/patrick-hand@5.3.0 (+39 more)
 
-### Community 31 - "light.ts"
-Cohesion: 0.39
-Nodes (8): beaconCache, beaconTiles(), lightAt(), lightCache, lightMap(), lightNow(), clearLine(), inCone()
+### Community 31 - "abilities.ts"
+Cohesion: 0.16
+Nodes (20): ABILITY_NAMES, ABILITY_RANGE, ABILITY_TARGET, AbilityInfo, abilityTargets(), blocksThrow(), BOTTLE_CAP_NOISE, throwable() (+12 more)
 
-### Community 32 - "Dev Dependencies"
-Cohesion: 0.17
-Nodes (12): devDependencies, @fontsource/homemade-apple@5.3.0, @fontsource/luckiest-guy@5.3.0, @fontsource/unifrakturmaguntia@5.3.0, pixi.js@8.21.0, prettier@3.4.2, @types/node@22.15.0, @fontsource/homemade-apple (+4 more)
+### Community 32 - "models/guards.ts"
+Cohesion: 0.10
+Nodes (34): three, cape(), Frame, SIDES, skeleton(), skirts(), sleeves(), Swell (+26 more)
 
-### Community 33 - "npm Scripts"
-Cohesion: 0.17
-Nodes (12): scripts, balance, build, dev, format, format:check, lint, solve (+4 more)
+### Community 33 - "stage.ts"
+Cohesion: 0.08
+Nodes (39): Follow, follow(), newFollow(), pull(), Spring, applyPose(), Pose, camera (+31 more)
 
 ### Community 34 - "Steam Art Script"
 Cohesion: 0.17
 Nodes (6): ART, { chromium }, KEYART, out, root, sizes
 
 ### Community 35 - "report.ts"
-Cohesion: 0.16
-Nodes (19): the(), HeistFacts, MASTHEAD, money(), Photo, pick(), Story, writePaper() (+11 more)
+Cohesion: 0.29
+Nodes (11): playerLevel(), xpForLevel(), sfx(), callingCard(), heistReport(), lootPic(), photoSvg(), reportPhoto() (+3 more)
 
 ### Community 36 - "3D Model Baker Page"
-Cohesion: 0.18
-Nodes (9): three@0.170.0, three, Baked, BakeOptions, key, loader, renderer, rim (+1 more)
+Cohesion: 0.22
+Nodes (7): Baked, BakeOptions, key, loader, renderer, rim, scene
 
 ### Community 37 - "3D Model Baker"
 Cohesion: 0.20
@@ -500,31 +504,55 @@ Nodes (5): entries, files, outdir, res, root
 Cohesion: 0.25
 Nodes (4): { chromium }, errors, require, root
 
-### Community 86 - "eslint.config.mjs"
-Cohesion: 0.29
-Nodes (6): @eslint/js@9.14.0, globals@15.12.0, typescript-eslint@8.13.0, @eslint/js, globals, typescript-eslint
+### Community 86 - "pose.ts"
+Cohesion: 0.17
+Nodes (31): climb(), crawl(), dog(), ease(), extras(), flat(), Foot, footAt() (+23 more)
 
 ### Community 87 - ".prettierrc.json"
 Cohesion: 0.50
 Nodes (3): printWidth, singleQuote, trailingComma
 
+### Community 88 - "Kit"
+Cohesion: 0.16
+Nodes (21): both(), ear(), eye(), handAt(), skull(), whiskers(), buildCat(), head() (+13 more)
+
+### Community 89 - "lights.ts"
+Cohesion: 0.12
+Nodes (26): beaconFacing(), drawDust(), drawEffects(), drawLootHops(), drawSpotlights(), beacon(), camera(), ceilingLight() (+18 more)
+
+### Community 90 - "flats.ts"
+Cohesion: 0.09
+Nodes (6): FILES, FlatName, PILLAR_FLATS, STANDING_FLATS, textures, WALL_FLATS
+
+### Community 92 - "lair.ts"
+Cohesion: 0.22
+Nodes (17): challengeProgress(), hasLetter(), collectorWants(), demand(), DEMAND_BONUS, fenceRate(), priceOf(), lairCondition() (+9 more)
+
+### Community 93 - "movement.test.ts"
+Cohesion: 0.17
+Nodes (8): TILE, R3, clamp(), euler, Limb, ONE, quat, Rig
+
+### Community 94 - "meta/letters.ts"
+Cohesion: 0.19
+Nodes (12): CHALLENGE_ITEM, CHALLENGE_LEVELS, CHALLENGE_PLACE, challengeDone(), deliverLetters(), delivery(), Letter, LetterId (+4 more)
+
 ## Knowledge Gaps
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `pixi.js` connect `Heist View & Projection` to `Dev Dependencies`, `Heist App: HUD, Turns & Loot`, `Character & Loot Art`, `Floor & Wall Textures`, `Walls, Furniture & Props Drawing`, `Floor Marks & Overlays`, `walls.ts`, `Character Drawing`, `Package Info`?**
-  _High betweenness centrality (0.112) - this node is a cross-community bridge._
-- **Should `abilities.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07088989441930618 - nodes in this community are weakly interconnected._
-- **Why does `Playing` connect `Music & Sound` to `Heist App: HUD, Turns & Loot`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `pixi.js` connect `Heist View & Projection` to `Heist App: HUD, Turns & Loot`, `stage.ts`, `Character & Loot Art`, `Floor & Wall Textures`, `Walls, Furniture & Props Drawing`, `Floor Marks & Overlays`, `walls.ts`, `Character Drawing`, `lights.ts`, `flats.ts`, `package.json`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+- **Should `level.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.06885245901639345 - nodes in this community are weakly interconnected._
+- **Why does `$` connect `Heist App: HUD, Turns & Loot` to `Music & Sound`, `Controls, Gamepad & Settings`, `Profile, Saves & Newspaper`, `Menus & Story Screens`, `Heist View & Projection`, `achievements.ts`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
 - **Should `Heist App: HUD, Turns & Loot` be split into smaller, more focused modules?**
-  _Cohesion score 0.06841524488583312 - nodes in this community are weakly interconnected._
-- **Why does `$` connect `Heist App: HUD, Turns & Loot` to `Music & Sound`, `Controls, Gamepad & Settings`, `Profile, Saves & Newspaper`, `Heist View & Projection`, `meta/letters.ts`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+  _Cohesion score 0.06448531167900645 - nodes in this community are weakly interconnected._
+- **Why does `three` connect `models/guards.ts` to `stage.ts`, `3D Model Baker Page`, `pose.ts`, `movement.test.ts`, `package.json`?**
+  _High betweenness centrality (0.026) - this node is a cross-community bridge._
 - **Should `Music & Sound` be split into smaller, more focused modules?**
   _Cohesion score 0.05711086226203808 - nodes in this community are weakly interconnected._
 - **Should `Controls, Gamepad & Settings` be split into smaller, more focused modules?**
-  _Cohesion score 0.06418219461697723 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06564364876385337 - nodes in this community are weakly interconnected._

@@ -22,9 +22,6 @@
   "24": "Art Preparation Tool",
   "28": "TypeScript Config",
   "29": "Sprite Manifest",
-  "30": "Package Info",
-  "32": "Dev Dependencies",
-  "33": "npm Scripts",
   "34": "Steam Art Script",
   "36": "3D Model Baker Page",
   "37": "3D Model Baker",
@@ -76,9 +73,6 @@
   "83": "Prop sprite: WoodenTable_02",
   "84": "Test Runner",
   "85": "Lock Picking Test",
-  "86": "eslint.config.mjs",
   "87": ".prettierrc.json",
-  "89": "eslint@9.14.0",
-  "90": "@fontsource/patrick-hand@5.3.0",
   "91": "assets.d.ts"
 }
