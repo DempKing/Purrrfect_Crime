@@ -13,7 +13,7 @@ import {
 } from 'three';
 
 /** How many game pixels a model's unit is drawn at. */
-export const GROW = 1.2;
+export const GROW = 1.3;
 /** A tile's side along the floor, in the model's units. */
 export const TILE = (96 * Math.SQRT1_2) / GROW;
 
@@ -23,25 +23,29 @@ export type Weight = string | ((p: Vector3, t: number) => [string, string, numbe
 /** A flat color, or one worked out from the point on the shape (-1..1 each way) and how far along it is. */
 export type Paint = number | ((d: Vector3, t: number, p: Vector3) => number);
 
+/** What a shape is made of, which decides how it takes the light. */
+export const STUFF = { smooth: 0, fur: 1, cloth: 2, metal: 3, eye: 4 } as const;
+
 export interface ShapeOpts {
   paint: Paint;
   bone: Weight;
-  gloss?: number; // 0..1: how shiny
-  glow?: number; // 0..1: how much it ignores the shading (lamps, eyes)
-  line?: number; // how thick its ink outline is (1 = normal, 0 = none, for small details)
+  stuff?: keyof typeof STUFF; // smooth (leather, horn, glass) if not set
+  gloss?: number; // 0..1: how polished (for an eye: 1 = a slit pupil, 0 = a round one)
+  glow?: number; // 0..1: how much light it gives off itself (lamps)
+  fur?: number | ((d: Vector3) => number); // how long its fur is, in the model's units
   detail?: number; // more or fewer triangles (1 = normal)
 }
 
-/** Triangles against speed: 1 is smoothest. At the size the game draws them this looks the same as 1. */
-const FINE = 0.74;
-
 export class Kit {
+  /** `fine` sets the triangles against the speed: a heist uses fewer than a portrait. */
+  constructor(private fine = 1) {}
   readonly bones: { name: string; parent: string | null; at: Vector3 }[] = [];
   private index = new Map<string, number>();
   private pos: number[] = [];
   private normal: number[] = [];
   private color: number[] = [];
   private finish: number[] = [];
+  private grain: number[] = [];
   private skinI: number[] = [];
   private skinW: number[] = [];
   private tris: number[] = [];
@@ -59,7 +63,8 @@ export class Kit {
   private surface(
     nu: number,
     nv: number,
-    point: (u: number, v: number) => { p: Vector3; d: Vector3 },
+    point: (u: number, v: number) => { p: Vector3; d: Vector3; g?: [number, number] },
+    size: [around: number, long: number], // for the grain of fur and cloth
     o: ShapeOpts,
   ): void {
     const base = this.pos.length / 3;
@@ -67,14 +72,17 @@ export class Kit {
     const pts: Vector3[] = [];
     const c = new Color();
     for (let j = 0; j <= nv; j++)
-      for (let i = 0; i < nu; i++) {
-        const { p, d } = point(i / nu, j / nv);
+      for (let i = 0; i <= nu; i++) {
+        // (The last column is the first one again, so that the grain can run right round.)
+        const { p, d, g } = point((i % nu) / nu, j / nv);
         pts.push(p);
         this.pos.push(p.x, p.y, p.z);
         const paint = typeof o.paint === 'number' ? o.paint : o.paint(d, j / nv, p);
         c.setRGB(((paint >> 16) & 255) / 255, ((paint >> 8) & 255) / 255, (paint & 255) / 255);
         this.color.push(c.r, c.g, c.b);
-        this.finish.push(o.gloss ?? 0, o.glow ?? 0, o.line ?? 1);
+        this.finish.push(o.gloss ?? 0, o.glow ?? 0, typeof o.fur === 'function' ? o.fur(d) : (o.fur ?? 0));
+        const [gu, gv] = g ?? [(i / nu) * size[0], (j / nv) * size[1]];
+        this.grain.push(gu, gv, STUFF[o.stuff ?? 'smooth']);
         const w: [string, string, number] =
           typeof o.bone === 'string' ? [o.bone, o.bone, 0] : o.bone(p, j / nv);
         this.skinI.push(this.id(w[0]), this.id(w[1]), 0, 0);
@@ -92,16 +100,21 @@ export class Kit {
       normals[b].add(e1);
       normals[d].add(e1);
     };
+    const row = nu + 1;
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
-        const k = (i + 1) % nu;
-        tri(j * nu + i, j * nu + k, (j + 1) * nu + i);
-        tri(j * nu + k, (j + 1) * nu + k, (j + 1) * nu + i);
+        tri(j * row + i, j * row + i + 1, (j + 1) * row + i);
+        tri(j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i);
       }
+    for (let j = 0; j <= nv; j++) {
+      const [a, b] = [normals[j * row], normals[j * row + nu]];
+      a.add(b);
+      b.copy(a);
+    }
     // Every point of a closed end is the same point: give them the same normal, so it isn't creased.
-    for (const row of [0, nv]) {
-      const ring = normals.slice(row * nu, row * nu + nu);
-      if (pts[row * nu].distanceTo(pts[row * nu + (nu >> 1)]) > 0.01) continue;
+    for (const j of [0, nv]) {
+      const ring = normals.slice(j * row, j * row + row);
+      if (pts[j * row].distanceTo(pts[j * row + (nu >> 1)]) > 0.01) continue;
       const sum = ring.reduce((a, n) => a.add(n), new Vector3());
       for (const n of ring) n.copy(sum);
     }
@@ -123,8 +136,8 @@ export class Kit {
   }
 
   /** A ball, squashed to `r`, turned by `turn`, and pushed about by `sculpt` (which gets the unit ball). */
-  ball(at: V3, r: V3, o: ShapeOpts & { sculpt?: (d: Vector3) => void; turn?: V3 }): void {
-    const k = (o.detail ?? 1) * FINE;
+  ball(at: V3, r: V3, o: ShapeOpts & { sculpt?: (d: Vector3) => void; turn?: V3; facing?: boolean }): void {
+    const k = (o.detail ?? 1) * this.fine;
     const size = Math.max(...r);
     const nu = Math.max(8, Math.round((10 + size * 1.3) * k));
     const nv = Math.max(6, Math.round((7 + size * 0.9) * k));
@@ -136,11 +149,15 @@ export class Kit {
         const a = -u * Math.PI * 2;
         const b = v * Math.PI;
         const d = new Vector3(Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a));
+        // `facing` puts the pole at the front, so that the points gather there and the grain runs back from it.
+        if (o.facing) d.set(d.x, -d.z, d.y);
         const p = d.clone();
         o.sculpt?.(p);
         p.set(p.x * r[0], p.y * r[1], p.z * r[2]).applyQuaternion(q);
-        return { p: p.add(new Vector3(...at)), d };
+        const g: [number, number] | undefined = o.stuff === 'eye' ? [d.x, d.y] : undefined;
+        return { p: p.add(new Vector3(...at)), d, g };
       },
+      [size * 6, size * 3],
       o,
     );
   }
@@ -148,7 +165,7 @@ export class Kit {
   /** A soft tube through `pts` with a radius at each, rounded at both ends. `flat` squashes it sideways. */
   tube(pts: V3[], radii: number[], o: ShapeOpts & { flat?: number; round?: boolean }): void {
     const curve = new CatmullRomCurve3(pts.map((p) => new Vector3(...p)));
-    const k = (o.detail ?? 1) * FINE;
+    const k = (o.detail ?? 1) * this.fine;
     const size = Math.max(...radii);
     const nu = Math.max(6, Math.round((7 + size * 1.1) * k));
     const body = Math.max(4, Math.round((pts.length - 1) * 4 * k));
@@ -190,6 +207,7 @@ export class Kit {
         }
         return { p, d: new Vector3(Math.cos(a), f.t, Math.sin(a)) };
       },
+      [size * 6, curve.getLength()],
       typeof o.bone === 'string' && typeof o.paint === 'number'
         ? o
         : {
@@ -217,7 +235,7 @@ export class Kit {
     o: ShapeOpts & { turn?: V3; smooth?: number },
   ): void {
     const size = Math.max(...rings.map((r) => Math.max(r[1], r[2])));
-    const nu = Math.max(10, Math.round((10 + size * 1.4) * (o.detail ?? 1) * FINE));
+    const nu = Math.max(10, Math.round((10 + size * 1.4) * (o.detail ?? 1) * this.fine));
     const q = turned(o.turn);
     // Rounded off between the rings, with enough rows for the colors to have clean edges.
     const steps = o.smooth ?? 1;
@@ -252,6 +270,7 @@ export class Kit {
           d: new Vector3(Math.sin(a), 0, Math.cos(a)),
         };
       },
+      [size * 6, Math.abs(rings[rings.length - 1][0] - rings[0][0])],
       o,
     );
   }
@@ -260,7 +279,7 @@ export class Kit {
   ring(at: V3, r: number, thick: number, o: ShapeOpts & { turn?: V3; squash?: number }): void {
     const q = turned(o.turn);
     const nu = 6;
-    const nv = Math.max(12, Math.round(r * 3 * FINE));
+    const nv = Math.max(12, Math.round(r * 3 * this.fine));
     this.surface(
       nu,
       nv,
@@ -274,6 +293,7 @@ export class Kit {
           d: new Vector3(Math.cos(a), Math.sin(a), 0),
         };
       },
+      [thick * 6, r * 6],
       o,
     );
   }
@@ -307,6 +327,7 @@ export class Kit {
         p.addScaledVector(inward(s.u, t), s.out && !end ? 0 : end ? thick / 2 : thick);
         return { p, d: new Vector3(s.u * 2 - 1, t, s.out ? 1 : -1) };
       },
+      [at(0, 0.5).distanceTo(at(0.5, 0.5)) * 4, at(0.5, 0).distanceTo(at(0.5, 1))],
       {
         ...o,
         paint: (d, _t, p) => paint(d.z > 0 ? o.outer : o.inner, d, d.y, p),
@@ -336,35 +357,11 @@ export class Kit {
     g.setAttribute('normal', f(this.normal, 3));
     g.setAttribute('color', f(this.color, 3));
     g.setAttribute('finish', f(this.finish, 3));
+    g.setAttribute('grain', f(this.grain, 3));
     g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(this.skinI), 4));
     g.setAttribute('skinWeight', f(this.skinW, 4));
     g.setIndex(this.tris);
     return g;
-  }
-
-  /**
-   * Changes the character's build once it is made: longer legs and arms, a smaller head. `hips` is the height
-   * the legs start at. Feet keep their size and stay on the floor.
-   */
-  reshape(o: { hips: number; legs: number; arms?: number; head: number; neck: string }): void {
-    const HEAD = ['head', 'eyes', 'earL', 'earR'];
-    const lift = o.hips * (o.legs - 1);
-    const neck = this.bones[this.id(o.neck)].at.clone();
-    neck.y += lift;
-    const shoulder = this.index.has('armL') ? this.bones[this.id('armL')].at.y + lift : 0;
-    const move = (bone: string, p: Vector3) => {
-      if (/^(foot|paw)/.test(bone)) return;
-      p.y = p.y <= o.hips ? p.y * o.legs : p.y + lift;
-      if (HEAD.includes(bone)) p.sub(neck).multiplyScalar(o.head).add(neck);
-      else if (/^(arm|fore|hand)/.test(bone)) p.y = shoulder + (p.y - shoulder) * (o.arms ?? 1);
-    };
-    const p = new Vector3();
-    for (let i = 0; i < this.pos.length / 3; i++) {
-      const [a, b] = [this.skinI[i * 4], this.skinI[i * 4 + 1]];
-      move(this.bones[this.skinW[i * 4] >= 0.5 ? a : b].name, p.fromArray(this.pos, i * 3));
-      p.toArray(this.pos, i * 3);
-    }
-    for (const b of this.bones) move(b.name, b.at);
   }
 
   /** A fresh set of bones in the resting pose. */

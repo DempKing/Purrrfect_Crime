@@ -583,15 +583,14 @@ function stand(name: ModelName, p: Pose, rig: Rig, m: Move, t: number, feet: Rec
       p.add('head', -0.1 * k, 0.25 * k * sin(t * 0.8));
       p.add('chest', -0.07 * k);
       hand(p, rig, 'L', [8, top + 7 + sin(t * 2.2) * 0.8, 10], k);
-      hand(p, rig, 'R', [-6, top + 1, 3], k);
+      hand(p, rig, 'R', [-5.5, top - 9, 6.5], k);
       return;
     }
     case 'proud':
-      // Lapel in one paw, the sack's neck in the other.
+      // One hand on the strap of his bag, the other easy at his side.
       p.add('chest', -0.04, 0.05);
       p.add('head', -0.05, gaze(t, 3.8) * 0.3, 0.03);
-      hand(p, rig, 'L', [5, top - 7 + breath * 0.15, 8.5], 1);
-      hand(p, rig, 'R', [-6.5, top + 1.5 + breath * 0.15, 3], 1);
+      hand(p, rig, 'R', [-5.5, top - 9 + breath * 0.15, 6.5], 1);
       return;
     case 'angry':
       // Searching: knees soft, leaning in, looking hard one way and then the other.

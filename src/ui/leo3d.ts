@@ -10,8 +10,8 @@ export function mountLeo(canvas: HTMLCanvasElement, load: number, still: boolean
       yaw,
       time,
       move: { id: 'proud', mood: 'proud', load },
-      zoom: 1.45,
-      lookAt: 34,
+      zoom: 1.75,
+      lookAt: 35,
       who: still ? undefined : canvas,
     });
   if (!draw(1)) return false;

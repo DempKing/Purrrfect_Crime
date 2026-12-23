@@ -1,4 +1,5 @@
 // The illustrations used in the menus (art/models/, scaled by tools/prep-art.mjs).
+import { modelImage } from '../render/models/stage';
 import type { Ability, RivalId } from '../core/game';
 import win_leo_clock from '../../art/sprites/pics/win_leo_clock.webp';
 import win_leo_moon from '../../art/sprites/pics/win_leo_moon.webp';
@@ -69,24 +70,24 @@ export function rivalRooftop(id: RivalId): string {
   return RIVAL_ROOFTOP[id];
 }
 
-/** Portraits of Leo and the rivals. */
-const PORTRAITS: Record<RivalId | 'leo', string> = {
+/** Painted portraits, for a device that can't draw the 3D ones. */
+const PAINTED: Record<RivalId | 'leo' | 'nightclaw', string> = {
+  nightclaw: boss_nightclaw,
   leo: cat_leo,
   luna: cat_luna,
   mittens: cat_mittens,
   sammy: cat_sammy,
   paws: cat_prof,
 };
-/** A portrait image tag. */
-export function portrait(who: RivalId | 'leo'): string {
-  return PORTRAITS[who];
+/** A portrait of Leo, a rival or NightClaw: the same face as in the heists. */
+export function portrait(who: RivalId | 'leo' | 'nightclaw'): string {
+  return modelImage(who === 'paws' ? 'prof' : who, 'face') ?? PAINTED[who];
 }
 
 export const LEGEND_PICTURE = legend_leo;
 export const KEY_ART = keyart;
 /** The night city behind a heist. */
 export const CITY_PICTURE = story_tower;
-export const NIGHTCLAW_PICTURE = boss_nightclaw;
 
 /** Icons for the gadgets and skills that have one. */
 export const ABILITY_ICONS: Partial<Record<Ability, string>> = {

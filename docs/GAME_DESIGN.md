@@ -526,23 +526,28 @@ far: security cameras, crates and crate stacks, desks, and whatever hangs on the
 ### 12.1b Characters and their animation
 
 The characters are live 3D models, built in code (`src/render/models/`) and seen from the game's own camera, so
-they turn smoothly to any angle. `kit.ts` makes soft shapes on a skeleton, `cats.ts` and `guards.ts` build the
-characters out of them, `pose.ts` works out every joint for each move, and `stage.ts` renders them (soft
-shading, a thin ink line, moonlight and lamplight on the edges) into one small canvas that the heist draws from.
+they turn smoothly to any angle. They should look like real animals in real clothes, not cartoons: natural
+proportions, heads sculpted from life, eyes that are all iris, muted colors and no outline. `kit.ts` makes soft
+shapes on a skeleton; `anatomy.ts` has the heads, eyes, ears and hands; `tailor.ts` cuts the clothes; `cats.ts` and
+`guards.ts` put the characters together; `pose.ts` works out every joint for each move; and `stage.ts` lights them
+(fur in layers, cloth, leather and metal, by lamplight and moonlight) in one small canvas that the heist draws from.
 
 They should move like real bodies, not cartoons. Feet are placed on the floor and the legs bent to reach them
 (`rig.ts`), so a planted foot doesn't slide; the weight shifts from foot to foot and the head stays level. The
 tail, cape, ears and sack are on springs (`follow.ts`). Reactions are small: no bouncing, no jumping on the
 spot. `src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
 
-- **Leo:** gold goggles, white shirt front and gloves, the red bow tie from his calling card, a
-  tailcoat, and a sack that swells as the bag fills. He turns to face the player when he's idle, and stands on
-  his page in the lair, where you can drag him round.
-- **Guards**, each with their own outline: the watchman (flat cap, torch), the sleepy one (nightcap, pajamas,
-  slippers), the captain (white cap, long red coat, mustache), the sniffer dog (vest, spiked collar) and the
-  Robo-Guard (brass boiler, top hat, one red eye). The planning board's mugshots are the same models.
-- **Rivals and NightClaw:** Luna's cape and crescent, Mittens' stripes and yarn, Sammy's hood, Professor Paws'
-  goggles and gadget pack; NightClaw is taller, masked and caped, with a silver claw.
+- **Leo:** a black and white tuxedo cat in a midnight tailcoat, gray waistcoat and dark red bow tie, brass goggles
+  pushed up on his forehead, and a canvas bag that swells as it fills. He turns to face the player when he's idle,
+  and stands on his page in the lair, where you can drag him round.
+- **Guards**, each with their own outline: the watchman (navy uniform, peaked cap, torch), the sleepy one (nightcap,
+  pajamas, cardigan), the captain (white cap, long burgundy greatcoat, mustache), the sniffer dog (a shepherd in a
+  harness) and the Robo-Guard (gunmetal and brass, top hat, one red lens). The planning board's mugshots are the
+  same models.
+- **Rivals and NightClaw:** Luna is a black cat in a belted indigo coat and short cape; Mittens an orange tabby in a
+  leather jacket; Sammy a gray tabby in a hoodie; Professor Paws a calico in a tweed waistcoat with an instrument
+  pack; NightClaw is taller, in leather armor and a long cloak, with a steel mask and claw. Portraits in the menus
+  are taken from the models; the title art and rooftop scenes are still paintings.
 
 Moves blend into each other: breathing, glancing and blinking while they stand; walking (the stride follows the
 distance covered); running (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads

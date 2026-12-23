@@ -1,575 +1,867 @@
 // The guards in 3D. Each type has its own outline, so you can tell them apart across the room: the night
-// watchman and his flat cap, the sleepy one in a nightcap, the captain in a long coat and white cap, the
-// sniffer dog, and the brass robot.
+// watchman in his peaked cap, the sleepy one in a nightcap and cardigan, the captain in a long coat and white
+// cap, the sniffer dog, and the clockwork robot.
 import { Vector3 } from 'three';
+import {
+  both,
+  ear,
+  eye,
+  type Frame,
+  handAt,
+  SIDES,
+  skeleton,
+  skirts,
+  skull,
+  sleeves,
+  trousers,
+} from './anatomy';
 import { ease, Kit, type Paint, type V3 } from './kit';
+import { belt, body, type Body, buttons, collar, jacket, type Ring, trunk } from './tailor';
 
 export type GuardName = 'watch' | 'sleepy' | 'captain' | 'sniffer' | 'robo';
+type Bulldog = 'watch' | 'sleepy' | 'captain';
 
-const GOLD = 0xf4bf45;
-const TAN = 0xd98a4a;
-const JOWL = 0xffeedd;
-const SIDES: [number, string][] = [
-  [1, 'L'],
-  [-1, 'R'],
-];
+const BRASS = 0xb98a3c;
+const STEEL = 0x9aa3b4;
 
-export function buildGuard(name: GuardName): Kit {
-  if (name === 'sniffer') return dog();
-  if (name === 'robo') return robo();
-  return bulldog(name);
-}
-
-/** Bones every two-legged guard has, `y` being the height of the hips, shoulders, neck and eyes. */
-function skeleton(k: Kit, y: { hips: number; arms: number; neck: number; eyes: number }, wide: number): void {
-  k.bone('hips', null, [0, y.hips, 0]);
-  k.bone('chest', 'hips', [0, y.hips + 6, 0]);
-  k.bone('head', 'chest', [0, y.neck, 1]);
-  k.bone('eyes', 'head', [0, y.eyes, 0]);
-  for (const [s, n] of SIDES) {
-    k.bone(`arm${n}`, 'chest', [s * wide, y.arms, 0]);
-    k.bone(`fore${n}`, `arm${n}`, [s * (wide + 3.4), y.arms - 7, 0]);
-    k.bone(`hand${n}`, `fore${n}`, [s * (wide + 4.8), y.arms - 14.6, 3]);
-    k.bone(`leg${n}`, 'hips', [s * 5.2, y.hips - 1, 0]);
-    k.bone(`shin${n}`, `leg${n}`, [s * 5.4, y.hips * 0.52, 0.6]);
-    k.bone(`foot${n}`, `shin${n}`, [s * 5.6, 3, 0]);
-  }
-}
-
-function bulldog(name: 'watch' | 'sleepy' | 'captain'): Kit {
-  const k = new Kit();
-  const captain = name === 'captain';
-  const sleepy = name === 'sleepy';
-  const up = captain ? 5 : 0;
-  const hips = 13.5 + up * 0.6;
-  const cloth = captain ? 0x7a2440 : sleepy ? 0x6f8fc4 : 0x2f55b0;
-  const trim = captain ? 0x5a1830 : sleepy ? 0x56749f : 0x24428c;
-  const trousers = captain ? 0x33233f : sleepy ? 0x5a7ab0 : 0x26407f;
-  const Y = { hips, arms: 31.5 + up, neck: 34.5 + up, eyes: 46.5 + up };
-  skeleton(k, Y, 10.4);
-
-  // Short thick legs in big boots (or slippers).
-  for (const [s, n] of SIDES) {
-    k.tube(
-      [
-        [s * 4.8, hips + 1, 0],
-        [s * 5.4, hips * 0.52, 0.6],
-        [s * 5.6, 3.4, 0],
-      ],
-      [5.6, 4.8, 5],
-      { paint: trousers, bone: (_p, t) => [`leg${n}`, `shin${n}`, ease(0.38, 0.62, t)] },
-    );
-    k.ball([s * 5.8, 2.6, 2.4], [4.4, 3, 6], {
-      paint: sleepy ? 0xe87a9a : 0x23222e,
-      bone: `foot${n}`,
-      gloss: sleepy ? 0 : 0.7,
-      sculpt: (d) => {
-        if (d.y < -0.4) d.y = -0.4 - (d.y + 0.4) * -0.35;
-      },
-    });
-    if (sleepy) k.ball([s * 5.8, 5, 6.4], [1.8, 1.6, 1.6], { paint: 0xffffff, bone: `foot${n}` });
-  }
-
-  // A barrel of a body.
-  const shirt: Paint = (_d, _t, p) => {
-    if (sleepy && Math.sin(p.x * 1.25) > 0.72) return 0xa9c0e6; // striped pajamas under the badge
-    return cloth;
-  };
-  k.stack(
-    [0, 0, 0],
-    [
-      [hips - 4, 4.4, 4],
-      [hips - 2.6, 8.6, 7.4],
-      [hips, 10.4, 9],
-      [hips + 4, 11.2, 9.9, 0.6],
-      [hips + 8, 11.6, 10, 0.7],
-      [hips + 12, 11.6, 9.2, 0.5],
-      [30 + up, 11.2, 8.2, 0.3],
-      [33 + up, 9, 6.8, 0.2],
-      [35 + up, 6.4, 5.6, 0.2],
-      [37 + up, 5.4, 5, 0.2],
-    ],
-    { paint: shirt, bone: (p) => ['hips', 'chest', ease(hips + 1, hips + 9, p.y)], detail: 1.5 },
-  );
-  if (!sleepy) {
-    // Belt, buckle, badge.
-    k.ring([0, hips + 1.5, 0.3], 10.6, 1.3, {
-      paint: 0x1b1a26,
-      bone: 'hips',
-      turn: [Math.PI / 2, 0, 0],
-      squash: 0.9,
-      gloss: 0.4,
-    });
-    k.ball([0, hips + 1.5, 9.9], [2.2, 1.8, 1], { paint: GOLD, bone: 'hips', gloss: 1 });
-  }
-  if (captain)
-    for (const [s] of SIDES)
-      for (const h of [23, 26.4, 29.8])
-        k.ball([s * 2.8, h + up, 10.4 - (h - 23) * 0.14], [1.2, 1.2, 0.8], {
-          paint: GOLD,
-          bone: 'chest',
-          gloss: 1,
-          line: 0.6,
-        });
-  else if (!sleepy)
-    // A tie that never quite reaches his belt.
-    k.tube(
-      [
-        [0, 33 + up, 7.6],
-        [0, 29 + up, 9.6],
-        [0, 23.4 + up, 11],
-      ],
-      [1.1, 1.5, 2.1],
-      { paint: 0x15172e, bone: 'chest', line: 0.5 },
-    );
-  k.ball([5.4, 28 + up, 8.2], [2.1, 2.5, 0.9], { paint: GOLD, bone: 'chest', gloss: 1, glow: 0.2 });
-
-  for (const [s, n] of SIDES) {
-    k.tube(
-      [
-        [s * 9.2, Y.arms, 0],
-        [s * 13.8, Y.arms - 7, 0],
-        [s * 15, Y.arms - 13.4, 2.4],
-      ],
-      [4.7, 4.2, 3.7],
-      {
-        paint: (_d, t) => (t < (captain ? 0.82 : 0.5) ? cloth : captain ? GOLD : TAN),
-        bone: (_p, t) => [`arm${n}`, `fore${n}`, ease(0.36, 0.64, t)],
-        detail: 1.3,
-      },
-    );
-    k.ball([s * 15.4, Y.arms - 15.4, 3.2], [3.8, 4, 4], {
-      paint: captain ? 0xffffff : TAN,
-      bone: `hand${n}`,
-    });
-    if (captain) {
-      // Fringed gold epaulettes.
-      k.stack(
-        [s * 11, Y.arms, 0],
-        [
-          [-0.6, 5.4, 5],
-          [1.8, 5.2, 4.8],
-          [3.4, 3.6, 3.4],
-        ],
-        { paint: GOLD, bone: 'chest', gloss: 0.8, turn: [0, 0, -s * 0.3] },
-      );
-    }
-  }
-  if (!sleepy) torch(k, Y.arms);
-  if (captain) {
-    // The long coat, open at the front.
-    k.sheet(
-      22,
-      8,
-      (u, v) => {
-        const a = (u * 2 - 1) * 2.75;
-        const r = 10.6 + v * 3.4;
-        return new Vector3(Math.sin(a) * r, hips + 2 - v * 13.5, -Math.cos(a) * r * 0.9 + 0.2);
-      },
-      1.2,
-      (u) => {
-        const a = (u * 2 - 1) * 2.75;
-        return new Vector3(-Math.sin(a), 0, Math.cos(a));
-      },
-      {
-        outer: (d, t) => (t > 0.9 || Math.abs(d.x) > 0.92 ? GOLD : cloth),
-        inner: trim,
-        bone: 'hips',
-      },
-    );
-  }
-  bulldogHead(k, name, 45 + up);
-  // A stub of a tail.
-  k.bone('tail0', 'hips', [0, hips + 2, -8]);
-  k.ball([0, hips + 2.6, -9.6], [2.2, 2.4, 2.4], { paint: captain ? cloth : TAN, bone: 'tail0' });
-  k.reshape({ hips, legs: captain ? 1.45 : 1.55, arms: 1.12, head: 0.8, neck: 'head' });
+/** Builds one of the guards. `fine` is how smooth to make it. */
+export function buildGuard(name: GuardName, fine = 1): Kit {
+  const k = new Kit(fine);
+  if (name === 'sniffer') dog(k);
+  else if (name === 'robo') robo(k);
+  else bulldog(k, name);
   return k;
+}
+
+/** Each bulldog's coat: the main color, the pale muzzle and chest, and the darker ears and brow. */
+const FUR: Record<Bulldog, { coat: number; pale: number; dark: number; iris: number }> = {
+  watch: { coat: 0xa8713f, pale: 0xe0d0b8, dark: 0x7a4a28, iris: 0x5a3216 },
+  sleepy: { coat: 0xc0a078, pale: 0xe8dcc8, dark: 0x957450, iris: 0x5a3a20 },
+  captain: { coat: 0x7d7a80, pale: 0xd2cecb, dark: 0x57545c, iris: 0x4a3a2a },
+};
+
+function bulldog(k: Kit, name: Bulldog): void {
+  const up = name === 'captain' ? 1.08 : 1;
+  const f: Frame = {
+    hips: 27.5 * up,
+    waist: 32 * up,
+    shoulder: 45.6 * up,
+    neck: 48 * up,
+    eyes: 48 * up + 7.7,
+    hipX: 4.1,
+    armX: 8.7,
+    elbow: [11, 35.2 * up, -0.6],
+    wrist: [11.8, 26.6 * up, 1.8],
+  };
+  skeleton(k, f);
+  const stout = name === 'captain' ? 0.92 : 1;
+  const rings = (
+    [
+      [23.5, 5, 4.6, 0],
+      [25.5, 7.4, 6, 0],
+      [28, 8, 6.6, 0.3],
+      [32, 8.2, 7.1, 0.9],
+      [36, 8.5, 7, 0.9],
+      [40, 9, 6.6, 0.7],
+      [43.6, 8.9, 5.8, 0.4],
+      [46, 7.4, 4.9, 0.1],
+      [47.8, 5.2, 4.3, 0],
+      [49.4, 4, 4, 0],
+    ] as Ring[]
+  ).map(([y, x, z, fwd]): Ring => [y * up, x * stout, z * stout, fwd]);
+  const b = body(k, f, 1, rings);
+  UNIFORMS[name](b);
+  const c = FUR[name];
+  for (const [s, n] of SIDES)
+    handAt(k, s, n, [s * f.wrist[0], f.wrist[1], f.wrist[2]], 1.18, {
+      paint: name === 'captain' ? 0xd8d6d2 : c.coat,
+      stuff: name === 'captain' ? 'smooth' : 'fur',
+      gloss: 0.1,
+      fur: 0.2,
+    });
+  if (name !== 'sleepy') torch(k, f);
+  bulldogHead(k, name, f);
+  k.bone('tail0', 'hips', [0, f.hips - 1, -6]);
+  if (name !== 'captain')
+    k.ball([0, f.hips - 1, -6.6], [1.1, 1.3, 1.3], { paint: c.coat, stuff: 'fur', fur: 0.4, bone: 'tail0' });
+}
+
+const UNIFORMS: Record<Bulldog, (b: Body) => void> = {
+  watch: (b) => {
+    // Navy uniform: tunic, pale shirt, black tie, belt with pouches, a badge.
+    const { k, f } = b;
+    const navy = 0x2c3d63;
+    trunk(b, { paint: 0xb9c3d6, seat: 0x252f4a });
+    jacket(b, {
+      top: 46.6,
+      hem: 23,
+      button: 41,
+      paint: navy,
+      inner: 0x1c2438,
+      lapel: 0x34466f,
+      gloss: 0.08,
+      neckline: 0.55,
+      below: 0.16,
+    });
+    buttons(b, [39, 36, 33, 30.4], 0, BRASS, 0.95, true);
+    sleeves(k, f, { paint: navy, thick: 1.24, cuff: 0x1f2a44 });
+    trousers(k, f, { paint: 0x252f4a, thick: 1.16, shoe: 0x17151a, gloss: 0.8, foot: 1.12 });
+    collar(b, 0xcdd5e2);
+    necktie(b, 0x15161f);
+    belt(b, 28.6, 0x1a171a, STEEL, 1.35);
+    pouches(b, 28.2);
+    badge(b, 41, 0.62, 1);
+    for (const [s] of SIDES) strap(b, s, navy, BRASS);
+  },
+  sleepy: (b) => {
+    // Off duty in all but name: striped pajamas under a loose knitted cardigan, his badge still pinned on.
+    const { k, f } = b;
+    const stripe: Paint = (_d, _t, p) => (Math.sin(p.x * 3.1) > 0.45 ? 0x7486a3 : 0xb9c3d0);
+    trunk(b, { paint: stripe, seat: 0xb9c3d0 });
+    jacket(b, {
+      top: 46.4,
+      hem: 21.5,
+      button: 30,
+      paint: 0x7a6a58,
+      inner: 0x5d5042,
+      neckline: 0.62,
+      out: 0.8,
+      flare: 0.5,
+    });
+    buttons(b, [29, 26.4], 0.5, 0x4a3828, 1.3);
+    sleeves(k, f, { paint: 0x7a6a58, thick: 1.3, cuff: 0x695a4a });
+    trousers(k, f, { paint: 0x93a2b8, thick: 1.18, shoe: 0x6e3f3c, gloss: 0.05, sole: 0x4a3a34, foot: 1.12 });
+    badge(b, 40, 0.7, 1.25);
+  },
+  captain: (b) => {
+    // A long burgundy greatcoat, double-breasted, with a black belt and restrained gold.
+    const { k, f } = b;
+    const wool = 0x5e2233;
+    trunk(b, { paint: 0xdcd8d0, seat: 0x23222e });
+    jacket(b, {
+      top: 50.4,
+      hem: 27,
+      button: 45.6,
+      paint: wool,
+      inner: 0x3a1822,
+      lapel: 0x4d1b2a,
+      gloss: 0.08,
+      neckline: 0.5,
+      below: 0,
+      out: 0.8,
+    });
+    skirts(k, 31, 21, [8.9, 7.7], { outer: wool, inner: 0x3a1822, wrap: 3.06, flare: 2.4 });
+    buttons(b, [43.5, 40, 36.5], 2.5, BRASS, 1.2, true);
+    buttons(b, [43.5, 40, 36.5], -2.5, BRASS, 1.2, true);
+    sleeves(k, f, { paint: wool, thick: 1.24, cuff: 0x3f1521 });
+    trousers(k, f, { paint: 0x23222e, thick: 1.1, shoe: 0x141217, gloss: 1, boot: true, foot: 1.12 });
+    collar(b, 0xe6e2da);
+    necktie(b, 0x1c1a22);
+    belt(b, 31.6, 0x17141a, BRASS, 2.1);
+    badge(b, 45, 0.72, 1.05);
+    for (const [s] of SIDES) {
+      strap(b, s, BRASS, BRASS);
+      k.ring([s * f.wrist[0], f.wrist[1] + 1.8, f.wrist[2] - 0.2], 2.15, 0.2, {
+        paint: BRASS,
+        stuff: 'metal',
+        gloss: 0.6,
+        bone: s > 0 ? 'foreL' : 'foreR',
+        turn: [Math.PI / 2, 0, 0],
+      });
+    }
+  },
+};
+
+function necktie(b: Body, paint: number): void {
+  const y = b.f.neck - 1.3;
+  const at = (h: number, out: number): V3 => {
+    const [, z, fwd] = b.build(h, out);
+    return [0, h, z + fwd];
+  };
+  b.k.ball([0, y, 4.5], [0.75, 0.7, 0.5], { paint, stuff: 'cloth', bone: 'chest' });
+  b.k.tube([[0, y - 0.4, 4.7], at(y - 3.4, 0.25), at(y - 8, 0.2)], [0.55, 0.85, 1.15], {
+    paint,
+    stuff: 'cloth',
+    bone: 'chest',
+    detail: 1.2,
+  });
+}
+/** A shoulder strap with its button. */
+function strap(b: Body, s: number, paint: number, button: number): void {
+  const { k, f } = b;
+  k.ball([s * (f.armX - 1.4), f.shoulder + 1.5, 0], [2.3, 0.4, 1.15], {
+    paint,
+    stuff: paint === BRASS ? 'metal' : 'cloth',
+    gloss: 0.5,
+    bone: 'chest',
+    turn: [0, 0, -s * 0.36],
+  });
+  k.ball([s * (f.armX - 3), f.shoulder + 2.4, 0], [0.36, 0.3, 0.36], {
+    paint: button,
+    stuff: 'metal',
+    gloss: 1,
+    bone: 'chest',
+  });
+}
+function badge(b: Body, y: number, a: number, more: number): void {
+  const [x, z, fwd] = b.build(y, more);
+  b.k.ball([Math.sin(a) * x, y, Math.cos(a) * z + fwd], [1.05, 1.3, 0.34], {
+    paint: BRASS,
+    stuff: 'metal',
+    gloss: 1,
+    bone: 'chest',
+    turn: [0, a, 0],
+    detail: 1.8,
+    sculpt: (d) => {
+      // A shield: square shoulders, a point below.
+      if (d.y < 0) d.x *= 1 - d.y * d.y * 0.5;
+      else d.x *= 1.12;
+    },
+  });
+}
+function pouches(b: Body, y: number): void {
+  for (const [a, w] of [
+    [1.1, 1.3],
+    [-0.95, 1.2],
+    [-1.6, 1.5],
+  ]) {
+    const [x, z, fwd] = b.build(y, 1.7);
+    b.k.ball([Math.sin(a) * x, y - 0.8, Math.cos(a) * z + fwd], [w, 1.7, 0.95], {
+      paint: 0x201c1f,
+      gloss: 0.35,
+      bone: 'hips',
+      turn: [0, a, 0],
+      sculpt: (d) => {
+        for (const c of ['x', 'y', 'z'] as const) d[c] = Math.sign(d[c]) * Math.abs(d[c]) ** 0.55 * 0.86;
+      },
+    });
+  }
 }
 
 /** The torch in his right hand, lit. */
-function torch(k: Kit, arms: number): void {
-  const y = arms - 14.8;
+function torch(k: Kit, f: Frame): void {
+  const [x, y, z] = [-f.wrist[0] + 0.5, f.wrist[1] - 3.6, f.wrist[2]];
+  const on = { bone: 'handR', stuff: 'metal' as const, gloss: 0.6 };
   k.tube(
     [
-      [-15.8, y, 2],
-      [-15.8, y, 10.5],
+      [x, y, z - 2.6],
+      [x, y, z + 5],
     ],
-    [1.7, 1.7],
-    { paint: 0x2b2b3a, bone: 'handR', gloss: 0.6 },
+    [0.85, 0.85],
+    { ...on, paint: 0x3c3f49 },
   );
   k.tube(
     [
-      [-15.8, y, 9.5],
-      [-15.8, y, 13],
+      [x, y, z + 4.6],
+      [x, y, z + 6.8],
     ],
-    [2, 3.2],
-    { paint: 0x43435a, bone: 'handR', gloss: 0.6, round: false },
+    [0.95, 1.5],
+    { ...on, paint: 0x565a66, round: false },
   );
-  k.ball([-15.8, y, 13], [2.9, 2.9, 1.2], { paint: 0xfff3b0, bone: 'handR', glow: 1 });
+  k.ball([x, y, z + 6.8], [1.35, 1.35, 0.35], { paint: 0xffeebb, bone: 'handR', glow: 1 });
 }
 
-function bulldogHead(k: Kit, name: 'watch' | 'sleepy' | 'captain', c: number): void {
-  const fur = name === 'captain' ? 0xa9a5b0 : name === 'sleepy' ? 0xe8b27a : TAN;
-  k.ball([0, c, 0.6], [13, 11, 11], {
-    paint: (d) => (d.z > 0 && Math.abs(d.x) < 0.17 && d.y > -0.3 ? JOWL : fur),
-    bone: 'head',
-    detail: 1.7,
-    sculpt: (d) => {
-      const low = Math.exp(-((d.y + 0.4) ** 2) * 5);
-      d.x *= 1 + low * 0.16;
-      if (d.y > 0) d.y *= 0.85;
-    },
-  });
-  // Jowls, underbite, nose.
-  for (const [s] of SIDES) {
-    k.ball([s * 4.6, c - 5.2, 10], [5.6, 5, 4.4], {
-      paint: JOWL,
-      bone: 'head',
-      turn: [0, s * 0.25, s * 0.25],
-    });
-    k.ball([s * 3.4, c - 6, 13.9], [0.9, 1.7, 0.7], { paint: 0xffffff, bone: 'head', turn: [-0.2, 0, 0] });
-  }
-  k.ball([0, c - 8.6, 9.6], [6, 3, 4], { paint: 0xf6d9bf, bone: 'head' });
-  k.ball([0, c - 1.4, 13.4], [3, 2.1, 1.7], { paint: 0x2a2430, bone: 'head', gloss: 0.9 });
-  // Small glowering eyes under a heavy brow.
-  for (const [s] of SIDES) {
-    k.ball([s * 5, c + 2, 10.4], [3.5, 3.6, 2.2], {
-      paint: (d) => ((d.x + s * 0.2) ** 2 + (d.y + 0.05) ** 2 < 0.2 && d.z > 0 ? 0x1d1624 : 0xfffaf0),
-      bone: 'eyes',
-      detail: 2.6,
-      glow: 0.4,
-      turn: [0, s * 0.35, 0],
-    });
-    if (name === 'sleepy')
-      // Half shut, with bags under them.
-      k.ball([s * 5, c + 2.6, 10.3], [3.5, 3.5, 2.4], {
-        paint: 0xd29a62,
-        bone: 'head',
-        turn: [0, s * 0.35, 0],
-        sculpt: (d) => {
-          d.y = Math.max(d.y, 0);
-        },
-      });
-    k.ball([s * 5, c + 5.4, 10.4], [3.9, 1.5, 1.9], {
-      paint: name === 'captain' ? 0xffffff : name === 'sleepy' ? 0xb9834e : 0x9a5a2a,
-      bone: 'head',
-      turn: [0, s * 0.35, name === 'sleepy' ? -s * 0.28 : s * 0.34],
-    });
-    // Folded ears.
-    k.bone(`ear${s > 0 ? 'L' : 'R'}`, 'head', [s * 10.4, c + 6, -1]);
-    k.ball([s * 13, c + 3.6, 0], [3, 5.4, 4], {
-      paint: name === 'captain' ? 0x7f7b8a : name === 'sleepy' ? 0xc48a52 : 0xa8602c,
-      bone: `ear${s > 0 ? 'L' : 'R'}`,
-      turn: [0.1, 0, s * 0.5],
-    });
-  }
-  if (name === 'captain')
-    // A magnificent mustache.
-    for (const [s] of SIDES)
-      k.tube(
-        [
-          [0, c - 3.4, 14.4],
-          [s * 5, c - 4.6, 14.2],
-          [s * 9.4, c - 2.6, 11],
-        ],
-        [1.6, 2.1, 0.3],
-        { paint: 0xffffff, bone: 'head' },
-      );
-  if (name === 'sleepy') return nightcap(k, c);
-  cap(k, c + 2, name === 'captain');
-}
-
-/** A policeman's flat cap; the captain's is white-topped with gold braid. */
-function cap(k: Kit, c: number, captain: boolean): void {
-  const top = captain ? 0xf4f1fa : 0x2f55b0;
-  const band = captain ? 0x7a2440 : 0x1b2d63;
-  k.stack(
-    [0, 0, 0],
+function bulldogHead(k: Kit, name: Bulldog, f: Frame): void {
+  const { coat, pale, dark, iris } = FUR[name];
+  const c: V3 = [0, f.neck + 6.4, 1.6];
+  k.tube(
     [
-      [c + 6.4, 11.6, 10.8, 0.4],
-      [c + 7, 12, 11.2, 0.4],
-      [c + 10, 11.8, 11, 0.2],
-      [c + 11, 14.4, 13.6, 0],
-      [c + 13.4, 15, 14.2, -0.4],
-      [c + 15.4, 13.4, 12.6, -0.6],
-      [c + 16.4, 8, 7.6, -0.6],
+      [0, f.neck - 2.4, -0.4],
+      [0, f.neck + 1.4, 0],
+      [0, f.neck + 4.2, 0.4],
     ],
+    [4.4, 4.7, 5.4],
     {
-      paint: (_d, _t, p) => (p.y < c + 10.2 ? band : top),
-      bone: 'head',
-      detail: 1.5,
-      turn: [0, 0, 0],
-    },
-  );
-  // Peak.
-  k.ball([0, c + 6.8, 10.2], [9, 1.2, 4], {
-    paint: 0x15141f,
-    bone: 'head',
-    gloss: 0.9,
-    turn: [0.05, 0, 0],
-  });
-  k.ring([0, c + 7.6, 0.4], 11.9, 0.6, {
-    paint: GOLD,
-    bone: 'head',
-    gloss: 1,
-    turn: [Math.PI / 2, 0, 0],
-    squash: 0.94,
-  });
-  // Badge: a shield, or the captain's star.
-  k.ball([0, c + 11.6, 13.4], captain ? [3.6, 3.6, 1.3] : [2.6, 3, 1.2], {
-    paint: GOLD,
-    bone: 'head',
-    gloss: 1,
-    glow: 0.3,
-    detail: captain ? 3 : 1,
-    turn: [-0.15, 0, 0],
-    sculpt: captain
-      ? (d) => {
-          const a = Math.atan2(d.x, d.y);
-          const k5 = 0.62 + 0.38 * Math.abs(Math.cos(a * 2.5)) ** 1.5;
-          d.x *= k5;
-          d.y *= k5;
-        }
-      : undefined,
-  });
-}
-
-/** A striped nightcap, flopped over with a bobble. */
-function nightcap(k: Kit, c: number): void {
-  k.ring([0, c + 6.6, 0], 11.4, 2.1, {
-    paint: 0xffffff,
-    bone: 'head',
-    turn: [Math.PI / 2 - 0.08, 0, 0],
-    squash: 0.92,
-  });
-  k.tube(
-    [
-      [0, c + 5.4, 0],
-      [0.5, c + 11.5, -0.6],
-      [5, c + 16.4, -3],
-      [11.6, c + 13.6, -5],
-      [14.4, c + 7.6, -5.6],
-    ],
-    [11, 9.6, 6.6, 3.6, 1.8],
-    { paint: (_d, t) => (Math.sin(t * 26) > 0 ? 0xf2f5ff : 0xe05a6e), bone: 'head', detail: 1.3 },
-  );
-  k.ball([14.8, c + 5.4, -5.6], [3.1, 3.1, 3.1], { paint: 0xffffff, bone: 'head' });
-}
-
-function dog(): Kit {
-  const k = new Kit();
-  k.bone('hips', null, [0, 18, 0]);
-  k.bone('head', 'hips', [0, 23, 10]);
-  k.bone('eyes', 'head', [0, 31, 16]);
-  k.bone('tail0', 'hips', [0, 23, -14]);
-  const legs: [string, number, number][] = [
-    ['FL', 5.4, 8],
-    ['FR', -5.4, 8],
-    ['BL', 5, -10.5],
-    ['BR', -5, -10.5],
-  ];
-  for (const [n, x, z] of legs) {
-    k.bone(`leg${n}`, 'hips', [x, 15.5, z]);
-    k.bone(`shin${n}`, `leg${n}`, [x * 1.06, 7.6, z + (n[0] === 'B' ? -1 : 0.6)]);
-    k.tube(
-      [
-        [x * 0.9, 16.5, z],
-        [x * 1.06, 7.6, z + (n[0] === 'B' ? -1.4 : 0.4)],
-        [x * 1.08, 2.4, z],
-      ],
-      [5, 3.1, 2.7],
-      {
-        paint: (_d, t) => (t > 0.66 ? JOWL : TAN),
-        bone: (_p, t) => [`leg${n}`, `shin${n}`, ease(0.4, 0.62, t)],
-      },
-    );
-    k.bone(`paw${n}`, `shin${n}`, [x * 1.08, 2.4, z]);
-    k.ball([x * 1.08, 1.9, z + 1.6], [3.1, 2.1, 4], { paint: JOWL, bone: `paw${n}` });
-  }
-  k.tube(
-    [
-      [0, 18.5, -13],
-      [0, 18.8, -5],
-      [0, 19, 4],
-      [0, 21, 11],
-    ],
-    [6.6, 7, 8.6, 6.6],
-    { paint: (d) => (d.z > 0.75 ? JOWL : TAN), bone: 'hips', detail: 1.4 },
-  );
-  // The working vest and its badge.
-  k.tube(
-    [
-      [0, 18.9, -4],
-      [0, 19.2, 5],
-    ],
-    [8, 9.4],
-    {
-      paint: (_d, t) => (t < 0.08 || t > 0.92 ? 0xffd23f : 0x2f55b0),
-      bone: 'hips',
-      round: false,
+      paint: coat,
+      stuff: 'fur',
+      fur: 0.25,
+      bone: (_p, t) => ['chest', 'head', ease(0.3, 0.9, t)],
       detail: 1.4,
     },
   );
-  for (const [s] of SIDES)
-    k.ball([s * 8.3, 20, 0.6], [0.9, 2.6, 2.6], { paint: GOLD, bone: 'hips', gloss: 1, glow: 0.2 });
-  // Spiked collar.
-  const at = new Vector3(0, 23.4, 11.4);
-  k.ring([at.x, at.y, at.z], 7.4, 1.6, { paint: 0x23222e, bone: 'hips', turn: [-0.75, 0, 0] });
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    const d = new Vector3(Math.cos(a), Math.sin(a), 0).applyAxisAngle(new Vector3(1, 0, 0), -0.75);
-    const p = (r: number): V3 => [at.x + d.x * r, at.y + d.y * r, at.z + d.z * r];
-    k.tube([p(8), p(11)], [1.1, 0.2], { paint: 0xe6e9f5, bone: 'hips', gloss: 1, detail: 0.7 });
-  }
-  // Head.
-  const c: V3 = [0, 30, 16];
-  k.ball(c, [9.6, 8.6, 8.4], {
-    paint: (d) => (d.z > 0 && Math.abs(d.x) < 0.18 ? JOWL : TAN),
+  const on = skull(
+    k,
+    c,
+    [6.9, 6, 6.2],
+    [
+      { at: [0, -0.32, 0.95], wide: 0.5, by: [0, -0.3, 2.3] }, // a short blunt muzzle
+      ...both([0.4, -0.42, 0.82], 0.27, [1.15, -1.5, 1.35]), // the flews, hanging over the jaw
+      { at: [0, -0.8, 0.6], wide: 0.3, by: [0, -0.7, 1.9] }, // the jaw, set forward
+      { at: [0, 0.02, 1], wide: 0.17, by: [0, 0, -0.75] }, // the stop between the eyes
+      { at: [0, 0.2, 0.98], wide: 0.12, by: [0, 0, 0.5] }, // wrinkles
+      { at: [0, 0.4, 0.92], wide: 0.12, by: [0, 0, 0.35] },
+      ...both([0.42, 0.14, 0.9], 0.17, [0, 0, -0.75]), // the sockets
+      ...both([0.38, 0.38, 0.85], 0.2, [0.1, -0.15, 0.95]), // a heavy brow
+      ...both([0.85, -0.45, 0.35], 0.4, [1.1, -1.1, 0.2]), // the cheeks
+    ],
+    {
+      paint: (d) => {
+        const blaze = d.z > 0.2 && Math.abs(d.x) < 0.09 + Math.max(0, d.y) * 0.1;
+        const muzzle = d.z > 0.3 && d.y < -0.12 - Math.abs(d.x) * 0.12;
+        if (blaze || muzzle || d.y < -0.7) return pale;
+        return Math.abs(Math.abs(d.x) - 0.42) < 0.2 && d.y > 0.02 && d.y < 0.4 && d.z > 0.5 ? dark : coat;
+      },
+      fur: 0.32,
+      crown: 0.86,
+    },
+  );
+  // A broad black nose, pushed back; the line of the mouth; lower teeth just showing.
+  const nose = on(0, -0.12, 1);
+  k.ball([0, nose[1], nose[2] + 0.05], [1.55, 1.05, 0.8], {
+    paint: (d) =>
+      Math.abs(Math.abs(d.x) - 0.48) < 0.16 && Math.abs(d.y + 0.1) < 0.24 && d.z > 0 ? 0x050406 : 0x26212a,
     bone: 'head',
-    detail: 1.6,
+    gloss: 0.55,
+    detail: 2.4,
   });
-  for (const [s, n] of SIDES) {
-    k.ball([s * 3.5, 26.4, 23], [4.3, 4, 4], { paint: JOWL, bone: 'head' });
-    k.ball([s * 4, 32, 23.4], [2.3, 2.5, 1.5], {
-      paint: (d) => ((d.x + s * 0.2) ** 2 + d.y ** 2 < 0.26 && d.z > 0 ? 0x1d1624 : 0xfffaf0),
-      bone: 'eyes',
-      detail: 2.6,
-      glow: 0.4,
-      turn: [0, s * 0.35, 0],
-    });
-    k.ball([s * 4, 34.6, 23], [3, 1.1, 1.5], { paint: 0x9a5a2a, bone: 'head', turn: [0, s * 0.35, s * 0.3] });
-    k.bone(`ear${n}`, 'head', [s * 6.4, 36, 14]);
+  const lip = 0x2a1c20;
+  k.tube([on(0, -0.27, 1), on(0, -0.52, 0.86)], [0.13, 0.16], { paint: lip, bone: 'head', detail: 0.7 });
+  for (const [s] of SIDES) {
     k.tube(
-      [
-        [s * 6, 35, 14.5],
-        [s * 8.4, 40.5, 13.6],
-        [s * 9.6, 45, 14.4],
-      ],
-      [3.4, 2.6, 0.4],
-      { paint: 0xa8602c, bone: `ear${n}`, flat: 0.8 },
+      [on(0, -0.52, 0.86), on(s * 0.24, -0.63, 0.8), on(s * 0.52, -0.66, 0.62), on(s * 0.72, -0.62, 0.4)],
+      [0.18, 0.24, 0.22, 0.05],
+      {
+        paint: lip,
+        bone: 'head',
+        detail: 0.9,
+      },
+    );
+    const t = on(s * 0.2, -0.64, 0.82);
+    k.tube([t, [t[0], t[1] + 0.95, t[2] + 0.15]], [0.27, 0.08], {
+      paint: 0xe6dfcc,
+      gloss: 0.5,
+      bone: 'head',
+      detail: 0.8,
+    });
+  }
+  const sit = on(0.42, 0.12, 0.9);
+  for (const [s, n] of SIDES) {
+    eye(k, s, [s * sit[0], f.eyes - 0.55, sit[2] - 0.7], 1.45, {
+      iris,
+      slit: false,
+      lid: dark,
+      out: 0.34,
+      tilt: name === 'sleepy' ? -0.2 : 0.2,
+      upper: name === 'sleepy' ? 0.05 : 0.38,
+      lower: 0.55,
+      glow: 0.05,
+    });
+    // Small folded ears.
+    k.bone(`ear${n}`, 'head', [s * 5.2, c[1] + 3.8, -0.5]);
+    k.sheet(
+      7,
+      7,
+      (u, v) => {
+        const x = u * 2 - 1;
+        const w = (1 - v) ** 0.7;
+        const over = Math.sin(v * 2.2) * 1.4;
+        return new Vector3(
+          s * (5.3 + over * 1.25 + v * 0.9),
+          c[1] + 3.7 + over * 0.8 - v * v * 4.3,
+          -0.6 + x * w * 2.1 + v * 1.3,
+        );
+      },
+      0.55,
+      () => new Vector3(-s, 0, 0),
+      { outer: dark, inner: 0x8a5f55, stuff: 'fur', fur: 0.2, bone: `ear${n}` },
     );
   }
-  k.ball([0, 23.6, 22], [4.4, 2.4, 3.6], { paint: 0xf6d9bf, bone: 'head' });
-  k.ball([0, 29, 26.6], [2.7, 2, 1.7], { paint: 0x2a2430, bone: 'head', gloss: 0.9 });
-  k.tube(
-    [
-      [0, 23, -13.5],
-      [0, 27, -17],
-      [0, 31, -17.5],
-    ],
-    [2.6, 2.3, 1.2],
-    { paint: TAN, bone: 'tail0' },
-  );
-  k.reshape({ hips: 15.5, legs: 1.3, head: 0.84, neck: 'head' });
-  return k;
+  if (name === 'captain')
+    // A full white mustache.
+    for (const [s] of SIDES) {
+      const [a, b] = [on(s * 0.08, -0.36, 1), on(s * 0.5, -0.52, 0.75)];
+      k.tube([a, [b[0], b[1], b[2] + 0.7], [b[0] + s * 2, b[1] - 0.4, b[2] - 0.9]], [0.7, 1.05, 0.2], {
+        paint: 0xe4e1dc,
+        stuff: 'fur',
+        fur: 0.7,
+        bone: 'head',
+        detail: 1.3,
+      });
+    }
+  if (name === 'sleepy') nightcap(k, c[1]);
+  else cap(k, c[1] + 0.9, name === 'captain');
 }
 
-function robo(): Kit {
-  const k = new Kit();
-  const brass = 0xd99a3a;
-  const dark = 0x4a3524;
-  const hips = 17;
-  skeleton(k, { hips, arms: 38, neck: 43, eyes: 50 }, 13);
-  const metal = { gloss: 1 };
-  for (const [s, n] of SIDES) {
+/** A peaked service cap; the captain's has a white top and gold braid. */
+function cap(k: Kit, c: number, captain: boolean): void {
+  const top = captain ? 0xd9d6d0 : 0x2c3d63;
+  const band = captain ? 0x3f1521 : 0x1a2338;
+  // Tipped back a little, so that the eyes show under the peak.
+  const turn: V3 = [-0.1, 0, 0];
+  k.stack(
+    [0, c, 0.4],
+    [
+      [2.7, 6.3, 6.1, 0],
+      [3, 6.6, 6.4, 0],
+      [5.2, 6.6, 6.4, 0],
+    ],
+    { paint: band, stuff: 'cloth', bone: 'head', detail: 1.4, turn },
+  );
+  k.stack(
+    [0, c, 0.4],
+    [
+      [5, 6.55, 6.35, 0],
+      [6, 7.6, 7.4, 0.1],
+      [7, 8.3, 8, 0.2],
+      [7.6, 8.1, 7.8, 0.2],
+      [8.2, 6.4, 6.2, 0.4],
+      [8.5, 3, 3, 0.6],
+    ],
+    { paint: top, stuff: 'cloth', bone: 'head', detail: 1.5, smooth: 2, turn },
+  );
+  k.sheet(
+    16,
+    5,
+    (u, v) => {
+      const a = (u * 2 - 1) * 1.05;
+      const r = 6.4 + v * 2.9 * Math.cos(a * 1.35);
+      return new Vector3(Math.sin(a) * r, c + 3.1 - v * 1.15 * Math.cos(a), Math.cos(a) * r + 0.3);
+    },
+    0.3,
+    () => new Vector3(0, -1, 0),
+    { outer: 0x15141a, inner: 0x0e0d12, gloss: 0.85, bone: 'head' },
+  );
+  k.ring([0, c + 3.4, 0.7], 6.55, 0.2, {
+    paint: captain ? BRASS : 0x111118,
+    stuff: captain ? 'metal' : 'smooth',
+    gloss: 0.8,
+    bone: 'head',
+    turn: [Math.PI / 2 - 0.1, 0, 0],
+    squash: 0.97,
+  });
+  k.ball([0, c + 5.4, 7.3], [1, 1.25, 0.4], {
+    paint: BRASS,
+    stuff: 'metal',
+    gloss: 1,
+    bone: 'head',
+    turn: [-0.35, 0, 0],
+    detail: 1.4,
+  });
+}
+
+/** A soft knitted nightcap, hanging to one side. */
+function nightcap(k: Kit, c: number): void {
+  k.stack(
+    [0, c, 0.2],
+    [
+      [2.6, 6.2, 6, 0],
+      [2.8, 6.75, 6.5, 0],
+      [4.2, 6.75, 6.5, 0],
+      [4.4, 6.2, 6, 0],
+    ],
+    { paint: 0xc9c3b6, stuff: 'cloth', bone: 'head', detail: 1.4, turn: [-0.14, 0, 0.03] },
+  );
+  k.tube(
+    [
+      [0, c + 3.2, -0.2],
+      [0.4, c + 6, -1],
+      [3.4, c + 7.6, -2.6],
+      [7.2, c + 5, -4],
+      [8.4, c + 0.4, -4.2],
+    ],
+    [6, 5.2, 3.5, 2, 0.9],
+    {
+      paint: (_d, t) => (Math.sin(t * 40) > 0.2 ? 0x8d4a4c : 0x9f8f86),
+      stuff: 'cloth',
+      bone: 'head',
+      detail: 1.6,
+    },
+  );
+  k.ball([8.5, c - 0.8, -4.2], [1.15, 1.15, 1.15], { paint: 0xc9c3b6, stuff: 'fur', fur: 0.6, bone: 'head' });
+}
+
+/** The sniffer dog: a shepherd in a working harness. */
+function dog(k: Kit): void {
+  const tan = 0xa87342;
+  const black = 0x2c2728;
+  k.bone('hips', null, [0, 22, 0]);
+  k.bone('head', 'hips', [0, 27.5, 10.5]);
+  k.bone('eyes', 'head', [0, 34, 0]);
+  k.bone('tail0', 'hips', [0, 23, -13]);
+  const legs: ['FL' | 'FR' | 'BL' | 'BR', number, number][] = [
+    ['FL', 3.3, 8],
+    ['FR', -3.3, 8],
+    ['BL', 3.2, -10],
+    ['BR', -3.2, -10],
+  ];
+  for (const [n, x, z] of legs) {
+    const back = n[0] === 'B';
+    k.bone(`leg${n}`, 'hips', [x, 19.5, z]);
+    k.bone(`shin${n}`, `leg${n}`, [x * 1.02, 10.5, z + (back ? 0.8 : -0.5)]);
+    k.bone(`paw${n}`, `shin${n}`, [x * 1.02, 2.2, z]);
     k.tube(
       [
-        [s * 5, hips, 0],
-        [s * 5.4, hips * 0.52, 0.6],
+        [x * 0.86, 21, z + (back ? 0.4 : 0)],
+        [x, 15.5, z + (back ? 1.2 : -0.2)],
+        [x * 1.02, 10.5, z + (back ? 0.3 : -0.5)],
+        [x * 1.02, 6.5, z + (back ? -1.4 : 0)],
+        [x * 1.02, 2.2, z],
       ],
-      [2.4, 2.4],
-      { paint: dark, bone: `leg${n}`, ...metal },
+      back ? [4.4, 3.5, 1.9, 1.3, 1.35] : [3.2, 2.5, 1.7, 1.35, 1.4],
+      {
+        paint: (_d, t) => (t < 0.16 ? 0x6e4a30 : tan),
+        stuff: 'fur',
+        fur: 0.45,
+        bone: (p) => [`shin${n}`, `leg${n}`, ease(9, 12, p.y)],
+        detail: 1.4,
+      },
     );
-    k.ball([s * 5.4, hips * 0.56, 1], [3.6, 3.6, 3.6], { paint: brass, bone: `shin${n}`, ...metal });
-    k.tube(
-      [
-        [s * 5.4, hips * 0.5, 0.6],
-        [s * 5.6, 3, 0],
-      ],
-      [3, 4.4],
-      { paint: 0xb87a2a, bone: `shin${n}`, ...metal },
-    );
-    k.ball([s * 5.8, 2.4, 2.4], [4.6, 2.9, 6.2], {
-      paint: brass,
-      bone: `foot${n}`,
-      ...metal,
+    k.ball([x * 1.04, 1.25, z + 1.1], [1.65, 1.25, 2.5], {
+      paint: tan,
+      stuff: 'fur',
+      fur: 0.2,
+      bone: `paw${n}`,
       sculpt: (d) => {
-        if (d.y < -0.4) d.y = -0.4;
+        d.y = Math.max(d.y, -0.7);
       },
     });
-    // Shoulder plates, jointed arms.
-    k.ball([s * 14, 38, 0], [6, 5.8, 6], { paint: brass, bone: `arm${n}`, ...metal });
-    k.tube(
-      [
-        [s * 14.6, 36, 0],
-        [s * 16.4, 31, 0],
-      ],
-      [2.4, 2.4],
-      { paint: dark, bone: `arm${n}`, ...metal },
-    );
-    k.tube(
-      [
-        [s * 16.4, 31, 0],
-        [s * 17.6, 24.6, 2.4],
-      ],
-      [3, 4.2],
-      { paint: 0xb87a2a, bone: `fore${n}`, ...metal },
-    );
-    k.ball([s * 17.8, 22, 3.2], [3.7, 3.7, 3.8], { paint: dark, bone: `hand${n}`, ...metal });
+    for (const i of [-1, 0, 1])
+      k.ball([x * 1.04 + i * 0.95, 1, z + 3], [0.56, 0.8, 0.85], {
+        paint: tan,
+        stuff: 'fur',
+        fur: 0.1,
+        bone: `paw${n}`,
+        detail: 0.7,
+      });
   }
-  // The boiler: a sphere with a riveted band and a glowing gauge.
-  k.ball([0, 30, 0], [14, 14.4, 13], {
-    paint: (d) =>
-      Math.abs(d.y + 0.05) < 0.1 ? (Math.sin(Math.atan2(d.x, d.z) * 16) > 0.5 ? 0xffe2a0 : 0x7a4a1e) : brass,
-    bone: 'chest',
-    detail: 1.8,
-    ...metal,
+  // Deep in the chest, tucked at the waist; a black saddle over tan.
+  k.tube(
+    [
+      [0, 21.8, -13],
+      [0, 22, -8],
+      [0, 21.6, -1],
+      [0, 21.2, 6],
+      [0, 24.2, 10.4],
+      [0, 29, 13],
+    ],
+    [4.2, 5, 4.9, 6.3, 5.3, 4.1],
+    {
+      paint: (d, t) => (d.z > 0.25 && t < 0.86 ? black : tan),
+      stuff: 'fur',
+      fur: 0.55,
+      bone: (_p, t) => ['hips', 'head', ease(0.84, 1, t)],
+      flat: 0.86,
+      detail: 2,
+    },
+  );
+  // The harness.
+  k.tube(
+    [
+      [0, 21.4, -2.6],
+      [0, 21.2, 4.4],
+    ],
+    [5.75, 6.95],
+    { paint: 0x2a3654, stuff: 'cloth', bone: 'hips', round: false, detail: 1.8, flat: 0.88 },
+  );
+  for (const z of [-2.4, 4.2])
+    k.ring([0, 21.3, z], z < 0 ? 5.7 : 6.85, 0.34, { paint: 0x8d9098, bone: 'hips', gloss: 0.4, squash: 1 });
+  k.tube(
+    [
+      [0, 27.4, -1.4],
+      [0, 29.3, 1],
+      [0, 28.4, 3.6],
+    ],
+    [0.4, 0.45, 0.4],
+    { paint: 0x1a1a20, gloss: 0.3, bone: 'hips' },
+  );
+  for (const [s] of SIDES)
+    k.ball([s * 5.7, 22.6, 1], [0.25, 1.4, 1.4], { paint: BRASS, stuff: 'metal', gloss: 0.9, bone: 'hips' });
+  k.ring([0, 27.2, 11.9], 5.1, 0.55, {
+    paint: 0x1d1a1c,
+    gloss: 0.45,
+    bone: 'hips',
+    turn: [-0.95, 0, 0],
+    squash: 1,
   });
-  k.ball([0, 18.6, 0], [7.6, 3.6, 7], { paint: dark, bone: 'hips', ...metal });
-  k.ring([0, 34, 11.6], 4.1, 1, { paint: 0xffe2a0, bone: 'chest', ...metal, turn: [-0.3, 0, 0] });
-  k.ball([0, 34, 11.4], [3.8, 3.8, 1.6], {
-    paint: (d) => (Math.abs(d.x - d.y * 0.5) < 0.12 && d.y > -0.1 ? 0x8a1f1f : 0xffb347),
-    bone: 'chest',
-    glow: 0.7,
-    detail: 1.6,
-    turn: [-0.3, 0, 0],
+  k.ball([0, 24, 15.6], [0.7, 0.85, 0.3], { paint: BRASS, stuff: 'metal', gloss: 1, bone: 'hips' });
+
+  const c: V3 = [0, 33, 15.6];
+  const on = skull(
+    k,
+    c,
+    [4.1, 4, 4.6],
+    [
+      { at: [0, -0.3, 0.95], wide: 0.4, by: [0, -0.4, 5.6] }, // a long muzzle
+      { at: [0, -0.62, 0.78], wide: 0.24, by: [0, -0.5, 2.6] },
+      ...both([0.42, 0.2, 0.88], 0.18, [0, 0, -0.45]),
+      ...both([0.4, 0.45, 0.8], 0.2, [0, 0.1, 0.35]),
+      ...both([0.9, -0.3, 0], 0.4, [0.7, -0.4, 0]),
+    ],
+    {
+      paint: (d) => (d.z > 0.55 && d.y < 0.12 && Math.abs(d.x) < 0.5 ? black : d.y > 0.55 ? 0x4a3830 : tan),
+      fur: 0.6,
+      crown: 0.88,
+    },
+  );
+  const nose = on(0, -0.16, 1);
+  k.ball([0, nose[1] + 0.2, nose[2] - 0.1], [1, 0.75, 0.75], {
+    paint: 0x17141a,
+    bone: 'head',
+    gloss: 0.6,
+    detail: 1.5,
   });
-  k.ring([0, 42.6, 0], 7, 2.2, { paint: 0x8a2438, bone: 'chest', turn: [Math.PI / 2, 0, 0] });
-  // A domed head with one red eye.
+  for (const [s, n] of SIDES) {
+    k.tube(
+      [on(s * 0.1, -0.5, 0.9), on(s * 0.32, -0.46, 0.84), on(s * 0.6, -0.42, 0.62)],
+      [0.12, 0.14, 0.05],
+      {
+        paint: 0x120e10,
+        bone: 'head',
+        detail: 0.8,
+      },
+    );
+    const sit = on(0.42, 0.2, 0.88);
+    eye(k, s, [s * sit[0], 34, sit[2] - 0.55], 0.98, {
+      iris: 0x7a4a1c,
+      slit: false,
+      lid: black,
+      out: 0.5,
+      tilt: 0.25,
+      upper: 0.42,
+      lower: 0.6,
+      glow: 0.08,
+    });
+    k.bone(`ear${n}`, 'head', [s * 2.6, 36, 14]);
+    ear(k, n, [s * 2.7, 35.4, 14.4], [s * 3.5, 42.6, 14.2], [s * 1.95, -0.6, -0.3], {
+      back: 0x3a2e2a,
+      inside: 0x8a6858,
+      fur: 0.3,
+    });
+  }
+  k.tube(
+    [
+      [0, 23, -12.6],
+      [0, 19.5, -16.5],
+      [0, 14, -18.5],
+      [0, 9.5, -20.5],
+    ],
+    [1.6, 1.7, 1.9, 0.6],
+    {
+      paint: (d, t) => (d.z < 0 || t > 0.8 ? black : tan),
+      stuff: 'fur',
+      fur: 1.3,
+      bone: 'tail0',
+      detail: 1.4,
+    },
+  );
+}
+
+/** A clockwork automaton in gunmetal and brass, with one red lens and a top hat. */
+function robo(k: Kit): void {
+  const gun = 0x5a5d68;
+  const dark = 0x33343d;
+  const f: Frame = {
+    hips: 29,
+    waist: 33,
+    shoulder: 49,
+    neck: 53,
+    eyes: 59,
+    hipX: 4.4,
+    armX: 10.6,
+    elbow: [12.4, 37.6, -0.6],
+    wrist: [13, 27.4, 1.8],
+  };
+  skeleton(k, f);
+  const m = { stuff: 'metal' as const, gloss: 0.8 };
+  for (const [s, n] of SIDES) {
+    const x = s * f.hipX;
+    // Legs: pistons between armored plates.
+    k.ball([x, f.hips - 0.5, 0], [2.6, 2.6, 2.6], { ...m, paint: dark, bone: `leg${n}` });
+    k.tube(
+      [
+        [x, f.hips - 1.5, 0],
+        [x * 1.04, f.hips * 0.55, 0.6],
+      ],
+      [2.9, 2],
+      { ...m, paint: gun, bone: `leg${n}`, detail: 1.3 },
+    );
+    k.ball([x * 1.04, f.hips * 0.53, 0.9], [2.1, 2.1, 2.1], { ...m, paint: BRASS, bone: `shin${n}` });
+    k.tube(
+      [
+        [x * 1.04, f.hips * 0.5, 0.6],
+        [x * 1.06, 9, 0],
+        [x * 1.08, 4, -0.3],
+      ],
+      [2.2, 3, 2.1],
+      { ...m, paint: gun, bone: `shin${n}`, detail: 1.3 },
+    );
+    for (const h of [12.6, 5.6])
+      k.ring([x * 1.06, h, 0.1], h > 10 ? 2.65 : 2.4, 0.3, {
+        ...m,
+        paint: BRASS,
+        bone: `shin${n}`,
+        turn: [Math.PI / 2, 0, 0],
+      });
+    k.ball([x * 1.1, 1.7, 1.8], [2.9, 2.1, 5.2], {
+      ...m,
+      paint: dark,
+      bone: `foot${n}`,
+      detail: 1.4,
+      sculpt: (d) => {
+        d.y = Math.max(d.y, -0.75);
+      },
+    });
+    // Arms.
+    k.ball([s * (f.armX + 0.4), f.shoulder + 0.4, 0], [3.7, 3.5, 3.9], {
+      ...m,
+      paint: gun,
+      bone: `arm${n}`,
+      detail: 1.5,
+      sculpt: (d) => {
+        if (d.y < -0.25) d.y = -0.25;
+      },
+    });
+    k.ring([s * (f.armX + 0.4), f.shoulder - 0.3, 0], 3.6, 0.32, {
+      ...m,
+      paint: BRASS,
+      bone: `arm${n}`,
+      turn: [Math.PI / 2, 0, 0],
+    });
+    k.tube(
+      [
+        [s * f.armX, f.shoulder - 1, 0],
+        [s * f.elbow[0], f.elbow[1], f.elbow[2]],
+      ],
+      [1.7, 1.5],
+      { ...m, paint: dark, bone: `arm${n}` },
+    );
+    k.ball([s * f.elbow[0], f.elbow[1], f.elbow[2]], [2, 2, 2], { ...m, paint: BRASS, bone: `fore${n}` });
+    k.tube(
+      [
+        [s * f.elbow[0], f.elbow[1] - 1, f.elbow[2]],
+        [s * 12.8, 32, 0.6],
+        [s * f.wrist[0], f.wrist[1] + 0.4, f.wrist[2]],
+      ],
+      [2, 2.6, 1.8],
+      { ...m, paint: gun, bone: `fore${n}`, detail: 1.3 },
+    );
+    handAt(k, s, n, [s * f.wrist[0], f.wrist[1], f.wrist[2]], 1.2, {
+      paint: dark,
+      stuff: 'metal',
+      gloss: 0.7,
+    });
+  }
+  // The body: a riveted boiler, broad at the shoulders.
   k.stack(
     [0, 0, 0],
     [
-      [43, 7, 7],
-      [44, 8.8, 8.8],
-      [50, 9.2, 9.2],
-      [54, 8, 8],
-      [56.6, 5, 5],
+      [26.5, 4.6, 4.2],
+      [28, 6.4, 5.4],
+      [31, 6.2, 5.2],
+      [33, 5.4, 4.6],
     ],
-    { paint: brass, bone: 'head', detail: 1.4, ...metal },
+    { ...m, paint: dark, bone: 'hips', detail: 1.5, smooth: 2 },
   );
-  k.ring([0, 50, 8.6], 4.7, 1.4, { paint: dark, bone: 'head', ...metal });
-  k.ball([0, 50, 8.4], [4.3, 4.3, 2.8], {
-    paint: 0xff2f25,
+  k.stack(
+    [0, 0, 0],
+    [
+      [32.6, 5.6, 4.8],
+      [34, 7.2, 6.1, 0.2],
+      [40, 9.1, 7.6, 0.6],
+      [46, 9.8, 7.4, 0.5],
+      [50, 8.4, 6.2, 0.1],
+      [52, 5, 4.4],
+    ],
+    { ...m, paint: gun, bone: 'chest', detail: 1.8, smooth: 3 },
+  );
+  for (const [y, x, z, fwd] of [
+    [35, 7.6, 6.5, 0.3],
+    [49, 9, 6.7, 0.2],
+  ]) {
+    k.stack(
+      [0, 0, fwd],
+      [
+        [y - 0.7, x - 0.2, z - 0.2],
+        [y - 0.6, x + 0.15, z + 0.15],
+        [y + 0.6, x + 0.15, z + 0.15],
+        [y + 0.7, x - 0.2, z - 0.2],
+      ],
+      { ...m, paint: BRASS, bone: 'chest', detail: 1.6 },
+    );
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      k.ball([Math.sin(a) * (x + 0.25), y, Math.cos(a) * (z + 0.25) + fwd], [0.32, 0.32, 0.32], {
+        ...m,
+        paint: 0xd8b066,
+        bone: 'chest',
+        detail: 0.6,
+      });
+    }
+  }
+  // A pressure gauge, and light from the furnace through a grille.
+  k.ring([3.2, 43.6, 7.75], 1.9, 0.4, { ...m, paint: BRASS, bone: 'chest', turn: [-0.05, 0.3, 0] });
+  k.ball([3.2, 43.6, 7.75], [1.8, 1.8, 0.35], {
+    paint: (d) => (Math.abs(d.x - d.y * 0.6) < 0.1 && d.y > -0.1 ? 0x8a1f1a : 0xd8cfb4),
+    bone: 'chest',
+    gloss: 0.8,
+    glow: 0.15,
+    detail: 2.4,
+    turn: [-0.05, 0.3, 0],
+  });
+  for (let i = 0; i < 4; i++)
+    k.tube(
+      [
+        [-4.6, 45.4 - i * 1.5, 7.2 + i * 0.1],
+        [-1.2, 45.4 - i * 1.5, 8 + i * 0.08],
+      ],
+      [0.42, 0.42],
+      { paint: 0xe0702a, glow: 0.8, bone: 'chest', detail: 0.8 },
+    );
+  // The head: a riveted helmet with a jaw plate and one lens.
+  k.tube(
+    [
+      [0, 51, 0],
+      [0, 54.6, 0],
+    ],
+    [2.9, 2.6],
+    { ...m, paint: dark, bone: 'head', detail: 1.2 },
+  );
+  k.stack(
+    [0, 0, 0.4],
+    [
+      [53.6, 3.2, 3.6, 0.6],
+      [54.6, 4.4, 4.9, 0.5],
+      [58, 5.1, 5.2],
+      [61, 5, 5],
+      [63.6, 4, 4],
+      [64.6, 2.2, 2.2],
+    ],
+    { ...m, paint: gun, bone: 'head', detail: 1.7, smooth: 2 },
+  );
+  k.ring([0, 56.4, 0.6], 5, 0.3, {
+    ...m,
+    paint: BRASS,
+    bone: 'head',
+    turn: [Math.PI / 2, 0, 0],
+    squash: 1.02,
+  });
+  k.ring([0, 59, 5.6], 2.35, 0.6, { ...m, paint: BRASS, bone: 'head' });
+  k.ball([0, 59, 5.3], [2.15, 2.15, 1.3], {
+    paint: 0xc4261c,
     bone: 'eyes',
-    glow: 1,
-    line: 0,
+    glow: 0.85,
+    gloss: 1,
+    detail: 1.4,
   });
-  k.ball([0, 50.3, 10.6], [1.9, 1.9, 1], { paint: 0xffd9b8, bone: 'eyes', glow: 1, line: 0 });
-  // Top hat with a red band.
-  k.ring([0, 56, 0], 9, 1.6, { paint: 0x2b2838, bone: 'head', turn: [Math.PI / 2, 0, 0] });
+  k.ball([0, 59, 6.35], [0.8, 0.8, 0.4], { paint: 0xffb79a, bone: 'eyes', glow: 1 });
+  // Top hat.
   k.stack(
-    [0, 0, 0],
+    [0, 0, 0.2],
     [
-      [55.4, 9, 9],
-      [56.4, 7.2, 7.2],
-      [59.4, 7, 7],
-      [60, 7.1, 7.1],
-      [67, 8, 8],
-      [68, 7.4, 7.4],
+      [62.4, 6.6, 6.6],
+      [62.7, 6.7, 6.7],
+      [63, 4.4, 4.4],
+      [63.4, 4.25, 4.25],
+      [65.1, 4.25, 4.25],
+      [65.3, 4.25, 4.25],
+      [71, 4.5, 4.5],
+      [71.5, 4.2, 4.2],
     ],
-    { paint: (_d, _t, p) => (p.y > 56 && p.y < 59.7 ? 0xc02a3c : 0x2b2838), bone: 'head', gloss: 0.4 },
+    {
+      paint: (_d, _t, p) => (p.y > 63.1 && p.y < 65.2 ? 0x6e1f2a : 0x1f1e26),
+      bone: 'head',
+      gloss: 0.35,
+      detail: 1.8,
+    },
   );
-  k.ball([0, 58.4, 7.2], [1.9, 1.9, 0.8], { paint: GOLD, bone: 'head', ...metal });
-  k.reshape({ hips, legs: 1.35, arms: 1.1, head: 0.88, neck: 'head' });
-  return k;
 }

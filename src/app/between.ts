@@ -62,7 +62,7 @@ export function goOn(): void {
 }
 /** The ending: NightClaw's farewell, credits, then the morning paper. */
 export function ending(r: ReturnType<typeof completeHeist>): void {
-  const nc = { name: 'NightClaw', portrait: screens.NIGHTCLAW_SVG };
+  const nc = { name: 'NightClaw', portrait: screens.nightclawFace() };
   screens.narratorScene(
     [
       '“Tap, tap.” He doesn’t jump. He turns around slowly, and for a long moment he just looks at you.',
