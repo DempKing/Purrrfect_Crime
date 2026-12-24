@@ -735,7 +735,7 @@ friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/s
 it can have changed (a new turn, a light switched, the camera turned, the zoom settled), at the zoom's
 sharpness and never wider than 4,096 px; highlights, cones and anything animated are drawn live over it.
 View cones cache their rays. Pictures are re-encoded (WebP quality about 80) to keep the single-file build
-small: 3.5 MB, down from 4.8 MB. Animation time steps are capped at 0.2 s, so slow machines keep real time.
+small: about 6 MB with every scene, place and piece of loot in it. Animation time steps are capped at 0.2 s, so slow machines keep real time.
 
 - **Stack:** TypeScript + PixiJS 8 (GPU rendering, which the night lighting, vision cones and camera
   rotation need), packaged with Electron like the studio's other games. **Two builds from one codebase:**

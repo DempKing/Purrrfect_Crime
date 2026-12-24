@@ -63,9 +63,15 @@ const menuBeforeSaves = await page.evaluate(() => ({
 await page.click('#new-game');
 // The opening cinematic plays first; Esc skips it and the tutorial fades in.
 await page.waitForSelector('.intro');
-await page.waitForTimeout(13000);
-await shot('01d-intro.png');
+// The news about NightClaw's calling card.
+await page.waitForFunction(
+  () => /NightClaw/.test(document.querySelector('.intro-caption')?.textContent ?? ''),
+  null,
+  { timeout: 40000 },
+);
+
 const introNews = await page.evaluate(() => document.querySelector('.intro-caption')?.textContent ?? '');
+await shot('01d-intro.png');
 await page.keyboard.press('Escape');
 await page.waitForSelector('.intro', { state: 'detached' });
 await page.waitForTimeout(400);

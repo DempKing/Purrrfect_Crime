@@ -118,7 +118,7 @@ export async function loadCharacters(): Promise<void> {
   for (const [key, art] of Object.entries(NAMED_LOOT_ART))
     jobs.push(
       Assets.load({ src: art.url, parser: 'texture' }).then((tex: Texture) => {
-        loot.set(`named:${key}`, { tex, w: art.w / s, h: art.h / s });
+        loot.set(`named:${key}`, { tex, w: art.w / data.lootScale, h: art.h / data.lootScale });
       }),
     );
   await Promise.all(jobs);

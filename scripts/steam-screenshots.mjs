@@ -71,7 +71,13 @@ const pointNearLeo = async () => {
 // 1. The opening cinematic: the evening news, and NightClaw's calling card.
 await page.click('#new-game');
 await page.waitForSelector('.intro');
-await page.waitForTimeout(13000);
+// The news about NightClaw's calling card.
+await page.waitForFunction(
+  () => /NightClaw/.test(document.querySelector('.intro-caption')?.textContent ?? ''),
+  null,
+  { timeout: 40000 },
+);
+await page.waitForTimeout(1200);
 await shot('01_intro.png');
 await page.keyboard.press('Escape');
 await page.waitForSelector('.intro', { state: 'detached' });
@@ -79,7 +85,7 @@ await page.waitForSelector('.intro', { state: 'detached' });
 // 2-6. A heist in each district.
 for (const [name, id] of HEISTS) {
   await page.evaluate((id) => window.__pc.startHeist(id), id);
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(9000);
   await pointNearLeo();
   await shot(name);
 }

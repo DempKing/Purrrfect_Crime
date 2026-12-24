@@ -34,6 +34,8 @@ const FRAMES = ['idle', 'a', 'b'];
 const RIM = 0;
 /** The longest side of a loot picture, in game px. */
 const LOOT_SIZE = 40;
+/** Stored pixels per game pixel for loot: more, since the reports and the planning board show it large. */
+const LOOT_SCALE = 4.5;
 
 const exe = existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
 const browser = await playwright.chromium.launch({ executablePath: exe });
@@ -160,7 +162,7 @@ for (const file of byName) {
   const b = await page.evaluate((u) => window.measure(u), url);
   const sw = b.x1 - b.x0 + 1,
     sh = b.y1 - b.y0 + 1;
-  const k = (LOOT_SIZE * SCALE) / Math.max(sw, sh);
+  const k = (LOOT_SIZE * LOOT_SCALE) / Math.max(sw, sh);
   const w = Math.round(sw * k),
     h = Math.round(sh * k);
   save(
@@ -260,5 +262,8 @@ for (const [name, size] of PICTURES) {
   );
 }
 console.log(`pictures: ${PICTURES.length}`);
-writeFileSync(join(root, 'art/sprites/chars.json'), JSON.stringify({ scale: SCALE, chars }, null, 1) + '\n');
+writeFileSync(
+  join(root, 'art/sprites/chars.json'),
+  JSON.stringify({ scale: SCALE, lootScale: LOOT_SCALE, chars }, null, 1) + '\n',
+);
 await browser.close();

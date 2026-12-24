@@ -90,7 +90,7 @@ const ART = [
     w: 1232,
     h: 706,
     body: (w, h) =>
-      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
+      crop(w, h, { cx: 0.57, cy: 0.435, cw: 0.84 }) +
       shade('to top', 0.85, 45) +
       logo(w, h, { x: 0.5, y: 0.8, size: 0.15, oneLine: true }),
   },

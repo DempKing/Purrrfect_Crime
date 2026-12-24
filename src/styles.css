@@ -828,7 +828,10 @@ body.meta #alarm {
   margin-bottom: 10px;
 }
 .paper h2 {
-  font: 600 2.1em/1.02 var(--poster);
+  font:
+    700 2em/1.05 Georgia,
+    'Times New Roman',
+    serif;
   text-transform: uppercase;
   margin: 10px 0 8px;
   text-align: center;
@@ -850,6 +853,7 @@ body.meta #alarm {
 .photos img {
   width: 100%;
   aspect-ratio: 4 / 3;
+  max-height: 230px;
   padding: 10px;
   object-fit: contain;
   display: block;

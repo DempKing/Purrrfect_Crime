@@ -1,5 +1,6 @@
 {
  "scale": 3,
+ "lootScale": 4.5,
  "chars": {
   "leo": {
    "idle": {
