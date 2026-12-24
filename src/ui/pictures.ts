@@ -1,24 +1,13 @@
 // The illustrations used in the menus (art/models/, scaled by tools/prep-art.mjs).
 import { modelImage } from '../render/models/stage';
+import { plateUrl } from './film';
 import type { Ability, RivalId } from '../core/game';
-import win_leo_clock from '../../art/sprites/pics/win_leo_clock.webp';
-import win_leo_moon from '../../art/sprites/pics/win_leo_moon.webp';
-import win_leo_pearl from '../../art/sprites/pics/win_leo_pearl.webp';
-import win_leo_prism from '../../art/sprites/pics/win_leo_prism.webp';
-import win_leo_seed from '../../art/sprites/pics/win_leo_seed.webp';
-import win_luna_moon from '../../art/sprites/pics/win_luna_moon.webp';
-import win_mittens_moon from '../../art/sprites/pics/win_mittens_moon.webp';
-import win_sammy_moon from '../../art/sprites/pics/win_sammy_moon.webp';
-import win_prof_moon from '../../art/sprites/pics/win_prof_moon.webp';
 import cat_leo from '../../art/sprites/pics/cat_leo.webp';
 import cat_luna from '../../art/sprites/pics/cat_luna.webp';
 import cat_mittens from '../../art/sprites/pics/cat_mittens.webp';
 import cat_sammy from '../../art/sprites/pics/cat_sammy.webp';
 import cat_prof from '../../art/sprites/pics/cat_prof.webp';
-import keyart from '../../art/sprites/pics/keyart.webp';
-import legend_leo from '../../art/sprites/pics/legend_leo.webp';
 import boss_nightclaw from '../../art/sprites/pics/boss_nightclaw.webp';
-import story_tower from '../../art/sprites/pics/story_tower.webp';
 import lm_aquarium from '../../art/sprites/pics/lm_aquarium.webp';
 import lm_cafe from '../../art/sprites/pics/lm_cafe.webp';
 import lm_fish from '../../art/sprites/pics/lm_fish.webp';
@@ -35,43 +24,15 @@ import lm_toy from '../../art/sprites/pics/lm_toy.webp';
 import lm_warehouse from '../../art/sprites/pics/lm_warehouse.webp';
 import big_museum from '../../art/sprites/pics/big_museum.webp';
 import big_fish from '../../art/sprites/pics/big_fish.webp';
-import hideout_solo from '../../art/sprites/pics/hideout_solo.webp';
-import hideout from '../../art/sprites/pics/hideout.webp';
-import hideout_crew from '../../art/sprites/pics/hideout_crew.webp';
 import g_decoy from '../../art/sprites/pics/g_decoy.webp';
 import g_smoke from '../../art/sprites/pics/g_smoke.webp';
 import g_emp from '../../art/sprites/pics/g_emp.webp';
 import g_sardine from '../../art/sprites/pics/g_sardine.webp';
 import g_treat from '../../art/sprites/pics/g_treat.webp';
 
-/** Leo on the rooftop with the night's prize: which picture, by what the prize is. */
-export function rooftopPicture(prize: string): string {
-  const p = prize.toLowerCase();
-  if (/clock|watch|astrolabe|music box|sextant|compass|telescope|automaton|clockwork/.test(p))
-    return win_leo_clock;
-  if (/moon|meteorite|comet|star|night|planet/.test(p)) return win_leo_moon;
-  if (/pearl|egg|bell/.test(p)) return win_leo_pearl;
-  if (
-    /diamond|sapphire|emerald|ruby|opal|topaz|quartz|jade|crown|tiara|gem|siam|crystal|fabergé|swan/.test(p)
-  )
-    return win_leo_prism;
-  return win_leo_seed;
-}
-
-/** Rooftop pictures of each rival with the prize. */
-const RIVAL_ROOFTOP: Record<RivalId, string> = {
-  luna: win_luna_moon,
-  mittens: win_mittens_moon,
-  sammy: win_sammy_moon,
-  paws: win_prof_moon,
-};
-/** A rival on the rooftop with the prize Leo didn't get. */
-export function rivalRooftop(id: RivalId): string {
-  return RIVAL_ROOFTOP[id];
-}
-
+export type Face = RivalId | 'leo' | 'nightclaw' | 'narrator' | 'fence';
 /** Painted portraits, for a device that can't draw the 3D ones. */
-const PAINTED: Record<RivalId | 'leo' | 'nightclaw', string> = {
+const PAINTED: Partial<Record<Face, string>> = {
   nightclaw: boss_nightclaw,
   leo: cat_leo,
   luna: cat_luna,
@@ -79,15 +40,13 @@ const PAINTED: Record<RivalId | 'leo' | 'nightclaw', string> = {
   sammy: cat_sammy,
   paws: cat_prof,
 };
-/** A portrait of Leo, a rival or NightClaw: the same face as in the heists. */
-export function portrait(who: RivalId | 'leo' | 'nightclaw'): string {
-  return modelImage(who === 'paws' ? 'prof' : who, 'face') ?? PAINTED[who];
+/** A portrait of any of the cast: the same face as in the heists. */
+export function portrait(who: Face): string {
+  return modelImage(who === 'paws' ? 'prof' : who, 'face') ?? PAINTED[who] ?? '';
 }
 
-export const LEGEND_PICTURE = legend_leo;
-export const KEY_ART = keyart;
 /** The night city behind a heist. */
-export const CITY_PICTURE = story_tower;
+export const CITY_PICTURE = plateUrl('rooftop');
 
 /** Icons for the gadgets and skills that have one. */
 export const ABILITY_ICONS: Partial<Record<Ability, string>> = {
@@ -134,5 +93,5 @@ export function landmark(levelId: string): string {
 
 /** The lair's room, from a bare attic to a proper hideout as it's fixed up (`condition` 0 to 1). */
 export function hideoutPicture(condition: number): string {
-  return condition > 0.66 ? hideout_crew : condition > 0.3 ? hideout : hideout_solo;
+  return plateUrl(condition > 0.66 ? 'den3' : condition > 0.3 ? 'den2' : 'den1');
 }

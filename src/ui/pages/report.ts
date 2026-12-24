@@ -3,7 +3,8 @@ import { MASTHEAD, type Paper } from '../../meta/newspaper';
 import { type LootCategory, the } from '../../core/level';
 import { lootPictureUrl } from '../../render/characters';
 import { fenceRate, type HeistReport, playerLevel, type Profile, xpForLevel } from '../../meta/profile';
-import { rivalRooftop, rooftopPicture } from '../pictures';
+import { playShot } from '../film';
+import { prizeShot, propFor } from '../scenes';
 import { RIVALS } from '../../core/game';
 import { CARD_SVG, esc, money, on, sfx, show } from './common';
 
@@ -53,9 +54,9 @@ function lootPic(name: string, category?: LootCategory): string {
 function reportPhoto(r: HeistReport): string {
   const prize = r.items.find((i) => i.centerpiece);
   if (r.rival && !r.rival.won)
-    return `<figure class="report-photo"><img src="${rivalRooftop(r.rival.id)}" alt=""><figcaption>${esc(RIVALS[r.rival.id].name)}, with the prize. Next time.</figcaption></figure>`;
+    return `<figure class="report-photo"><canvas aria-hidden="true"></canvas><figcaption>${esc(RIVALS[r.rival.id].name)}, with the prize. Next time.</figcaption></figure>`;
   if (!prize) return '';
-  return `<figure class="report-photo"><img src="${rooftopPicture(prize.name)}" alt=""><figcaption>Leo and ${the(esc(prize.name))}, on the rooftop</figcaption></figure>`;
+  return `<figure class="report-photo"><canvas aria-hidden="true"></canvas><figcaption>Leo and ${the(esc(prize.name))}, on the rooftop</figcaption></figure>`;
 }
 /** Sounds for the screens; main.ts plugs the game's sound in. */
 
@@ -91,6 +92,13 @@ export function heistReport(r: HeistReport, p: Profile, done: () => void): void 
     </div>`,
     'overlay',
   );
+  const photo = el.querySelector<HTMLCanvasElement>('.report-photo canvas');
+  if (photo) {
+    const prize = r.items.find((i) => i.centerpiece);
+    const thief = r.rival && !r.rival.won ? r.rival.id : 'leo';
+    const shot = prizeShot(thief, prize ? propFor(prize.name, prize.category) : 'necklace');
+    playShot(photo, () => shot);
+  }
   const q = <T extends HTMLElement>(sel: string) => el.querySelector(sel) as T;
   const fill = q<HTMLElement>('#xp-fill');
   const into = q<HTMLElement>('#xp-into');

@@ -1,6 +1,7 @@
 // The title screen and the save slots.
 import { playerLevel, type Profile } from '../../meta/profile';
-import { KEY_ART } from '../pictures';
+import { playShot } from '../film';
+import { titleShot } from '../scenes';
 import { on, show } from './common';
 
 // Title and save slots
@@ -29,7 +30,7 @@ export function titleScreen(slots: (Profile | null)[], cb: TitleCallbacks): void
   const last = cb.lastSlot !== null && slots[cb.lastSlot] ? cb.lastSlot : slots.findIndex(Boolean);
   const free = slots.findIndex((p) => !p);
   const el = show(
-    `<div class="title-art" style="background-image:url(${KEY_ART})"></div>
+    `<canvas class="title-art" aria-hidden="true"></canvas>
     <div class="poster">
       <h1 class="logo"><span>Purrrfect</span><span>Crime</span></h1>
       <p class="poster-tagline">Sneak in. Steal big. Leave nothing but a calling card.</p>
@@ -44,6 +45,8 @@ export function titleScreen(slots: (Profile | null)[], cb: TitleCallbacks): void
     <button id="title-settings" class="corner-btn right">Settings</button>`,
     'title-screen',
   );
+  const art = el.querySelector('canvas')!;
+  playShot(art, (t) => titleShot(art.clientWidth / art.clientHeight, t));
   const panel = el.querySelector<HTMLElement>('#slot-panel')!;
   /** The three games as tags, to load or (for a new game) replace. */
   const openPanel = (mode: 'load' | 'replace') => {

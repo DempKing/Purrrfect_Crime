@@ -17,6 +17,7 @@ import { type LevelDef, parseLevel } from '../core/level';
 import { loadProps } from '../render/props';
 import { loadCharacters, loadLootIcons } from '../render/characters';
 import { playIntro } from '../ui/intro';
+import { atticScene, belfryScene } from '../ui/scenes';
 import { type Playing, playCozyRoom, playNewsTheme, playTvOff } from '../introSounds';
 import { loadSurfaces } from '../render/surfaces';
 import { loadFlats } from '../render/flats';
@@ -62,7 +63,6 @@ export function goOn(): void {
 }
 /** The ending: NightClaw's farewell, credits, then the morning paper. */
 export function ending(r: ReturnType<typeof completeHeist>): void {
-  const nc = { name: 'NightClaw', portrait: screens.nightclawFace() };
   screens.narratorScene(
     [
       '“Tap, tap.” He doesn’t jump. He turns around slowly, and for a long moment he just looks at you.',
@@ -76,7 +76,7 @@ export function ending(r: ReturnType<typeof completeHeist>): void {
       screens.legendaryCard(() =>
         screens.credits(() => screens.newspaper(r.paper, true, () => showReport(r))),
       ),
-    nc,
+    { speaker: 'NightClaw', scene: belfryScene },
   );
 }
 /** Tutorial: the narrator buys the first loot. */
@@ -111,6 +111,7 @@ function cityMap(): void {
       ],
       'Enter the lair',
       () => showLair(),
+      { scene: atticScene },
     );
   });
 }

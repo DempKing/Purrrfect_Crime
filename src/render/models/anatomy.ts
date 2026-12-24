@@ -82,7 +82,7 @@ export function eye(
     detail: 2.2,
   });
   const lid = (up: boolean, from: number) =>
-    k.ball(at, [r * 1.07, r * 1.07, r * 1.07], {
+    k.ball(at, [r * 1.045, r * 1.045, r * 1.045], {
       paint: (d) =>
         Math.abs(d.y - (up ? from : -from)) < 0.12 || d.y * (up ? 1 : -1) < from ? 0x14101a : o.lid,
       bone: 'head',
@@ -91,6 +91,14 @@ export function eye(
       sculpt: (d) => {
         d.y = up ? Math.max(d.y, from) : Math.min(d.y, -from);
       },
+    });
+  // Shut, for a blink: a whole lid with the lashes low down. It only shows when the eyes close.
+  if (k.hasBone('lids'))
+    k.ball([at[0], at[1], at[2] - r * 0.12], [r * 1.04, r * 0.92, r], {
+      paint: (d) => (d.y < -0.28 && d.y > -0.4 ? 0x0c0a10 : o.lid),
+      bone: 'lids',
+      turn: [-0.02, s * o.out, s * o.tilt],
+      detail: 2,
     });
   lid(true, o.upper);
   lid(false, o.lower);
@@ -201,6 +209,7 @@ export function skeleton(k: Kit, f: Frame): void {
   k.bone('chest', 'hips', [0, f.waist, 0]);
   k.bone('head', 'chest', [0, f.neck, 0.3]);
   k.bone('eyes', 'head', [0, f.eyes, 0]);
+  k.bone('lids', 'head', [0, f.eyes, 5]);
   for (const [s, n] of SIDES) {
     k.bone(`arm${n}`, 'chest', [s * f.armX, f.shoulder, 0]);
     k.bone(`fore${n}`, `arm${n}`, [s * f.elbow[0], f.elbow[1], f.elbow[2]]);

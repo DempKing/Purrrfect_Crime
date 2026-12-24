@@ -1,6 +1,6 @@
 // The city map, where the player buys the lair.
 import { LAIR_PRICE, type Profile } from '../../meta/profile';
-import { catnip, NARRATOR_SVG, on, show } from './common';
+import { catnip, narratorFace, on, show } from './common';
 
 // The city map: buying the lair
 
@@ -18,7 +18,7 @@ export function cityMap(p: Profile, onBuy: () => void): void {
     }
   const el = show(
     `<div class="citymap">
-      <div class="caption-box map-head"><div class="speaker"><div class="portrait-frame">${NARRATOR_SVG}</div><div><span class="speaker-name">The narrator</span><p>Every thief needs a headquarters, kid. There's an abandoned building on the edge of Old Town. It's a wreck, but it's cheap. Find it on the map.</p></div></div></div>
+      <div class="caption-box map-head"><div class="speaker"><div class="portrait-frame">${narratorFace()}</div><div><span class="speaker-name">The narrator</span><p>Every thief needs a headquarters, kid. There's an abandoned building on the edge of Old Town. It's a wreck, but it's cheap. Find it on the map.</p></div></div></div>
       <svg viewBox="0 0 600 380" class="map-svg">
         <rect width="600" height="380" class="map-paper"/>
         <path d="M0 330 C120 310 200 352 320 336 C430 322 520 348 600 330 L600 380 L0 380Z" class="river"/>

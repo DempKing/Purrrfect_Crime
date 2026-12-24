@@ -5,17 +5,25 @@ import {
   OrthographicCamera,
   Scene,
   ShaderMaterial,
+  DepthTexture,
+  Matrix4,
+  type Object3D,
+  WebGLRenderTarget,
   SkinnedMesh,
+  PerspectiveCamera,
+  Vector3,
   WebGLRenderer,
   type Bone,
   type BufferGeometry,
 } from 'three';
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
-import { buildCat } from './cats';
+import { buildCat, type CatName } from './cats';
+import { buildNap, buildOwner } from './home';
 import { buildGuard } from './guards';
-import { GROW, type Kit } from './kit';
+import { GROW, type Kit, type V3 } from './kit';
 import { applyPose, Pose, poseFor, type Move } from './pose';
 import { follow, type Follow, newFollow } from './follow';
+import { buildProp, type PropName } from './propshop';
 import { Rig } from './rig';
 
 export type ModelName =
@@ -29,7 +37,13 @@ export type ModelName =
   | 'sleepy'
   | 'captain'
   | 'sniffer'
-  | 'robo';
+  | 'robo'
+  // Only in the scenes and portraits:
+  | 'narrator'
+  | 'fence'
+  | 'nap'
+  | 'owner';
+const EXTRAS: ModelName[] = ['narrator', 'fence', 'nap', 'owner'];
 
 /** A cell's size in the model's units, and where the character's feet are in it. */
 const CELL = 140;
@@ -37,6 +51,8 @@ const FOOT_X = 70;
 const FOOT_Y = 106;
 /** The picture `pose3d` gives: its size, and the point between the feet, in game pixels. */
 export const FIGURE = { size: CELL * GROW, x: FOOT_X * GROW, y: FOOT_Y * GROW };
+/** A cat's head is large for its body, and more so from above. */
+const CAT_HEAD = 1.17;
 const COLS = 4;
 const ELEV = Math.PI / 6; // the 2:1 isometric angle
 /** How tall each one stands on screen, in game pixels (for the marks over their heads). */
@@ -52,6 +68,10 @@ const TALL: Record<ModelName, number> = {
   captain: 59,
   sniffer: 37,
   robo: 62,
+  narrator: 62,
+  fence: 60,
+  nap: 14,
+  owner: 62,
 };
 
 const VERTEX = `
@@ -64,6 +84,7 @@ varying vec3 vGrain;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vRest;
+varying vec3 vWorld;
 uniform float shell;
 #include <skinning_pars_vertex>
 void main() {
@@ -83,6 +104,7 @@ void main() {
   vFinish = finish;
   vGrain = grain;
   vRest = position;
+  vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
 }`;
 const FRAGMENT = `
 varying vec3 vColor;
@@ -94,6 +116,18 @@ varying vec3 vRest;
 uniform float shell;
 uniform float moonlit;
 uniform float exposure;
+uniform vec3 lampAt;
+uniform vec3 lampColor;
+uniform vec3 below;
+uniform vec3 above;
+uniform vec3 moonColor;
+uniform float moonSide;
+varying vec3 vWorld;
+uniform float mapped;
+uniform mat4 lampMap;
+uniform mat4 skyMap;
+uniform sampler2D lampDepth;
+uniform sampler2D skyDepth;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -122,6 +156,20 @@ vec3 room(vec3 r) {
   c += vec3(1.5, 1.25, 0.95) * smoothstep(0.62, 0.92, dot(r, normalize(vec3(-0.55, 0.65, 0.5))));
   c += vec3(0.35, 0.5, 0.95) * smoothstep(0.6, 0.95, dot(r, normalize(vec3(0.85, 0.25, 0.1))));
   return c;
+}
+/** How much light gets here past the rest of the cast. (wide blurs it.). */
+float reaches(sampler2D depths, mat4 map, vec3 n, float wide, float bias) {
+  vec4 p = map * vec4(vWorld + n * bias, 1.0);
+  vec3 q = p.xyz * 0.5 + 0.5;
+  if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 1.0;
+  float turn = hash(gl_FragCoord.xy) * 6.283;
+  float sum = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float a = turn + float(i) * 2.4;
+    vec2 at = q.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 12.0) * wide;
+    sum += step(q.z - 0.0008, texture2D(depths, at).r);
+  }
+  return sum / 12.0;
 }
 void main() {
   float stuff = floor(vGrain.z + 0.5);
@@ -159,7 +207,7 @@ void main() {
     vec3 iris = base * (0.65 + 0.7 * noise(vec2(a * 9.0, r * 5.0)));
     iris *= 1.0 + 0.8 * smoothstep(0.2, -0.7, vGrain.y);
     iris = mix(iris, base * 0.18, smoothstep(0.62, 0.84, r));
-    float slit = length(vec2(vGrain.x / 0.2, vGrain.y / 0.66));
+    float slit = length(vec2(vGrain.x / 0.27, vGrain.y / 0.68));
     float pupil = mix(r / 0.36, slit, gloss);
     float edge = max(fwidth(pupil), 0.06);
     base = mix(vec3(0.004), iris, smoothstep(1.0 - edge, 1.0 + edge, pupil));
@@ -168,17 +216,25 @@ void main() {
   }
 
   vec3 v = vec3(0.0, 0.0, 1.0);
-  vec3 lamp = normalize(vec3(-0.5, 0.72, 0.6));
+  vec3 lamp = normalize(lampAt);
   // Fur and cloth let light round their edges; hard things don't.
   float wrap = fur ? 0.4 : cloth ? 0.22 : 0.05;
   float key = max(0.0, (dot(n, lamp) + wrap) / (1.0 + wrap));
   float up = n.y * 0.5 + 0.5;
-  vec3 around = mix(vec3(0.13, 0.105, 0.14), vec3(0.42, 0.47, 0.72), up);
+  vec3 around = mix(below, above, up);
   // Less light gets in low down, and under the chin and arms.
   around *= mix(0.6, 1.0, smoothstep(0.0, 24.0, vRest.y));
-  vec3 light = vec3(1.75, 1.6, 1.36) * key + around;
+  float open = 1.0;
+  if (mapped > 0.5) {
+    vec3 out3 = normalize((vec4(smoothN, 0.0) * viewMatrix).xyz);
+    float furry = fur ? 1.6 : 0.7;
+    key *= reaches(lampDepth, lampMap, out3, 0.0035, furry);
+    open = mix(0.28, 1.0, reaches(skyDepth, skyMap, out3, 0.03, furry + 0.6));
+    around *= open;
+  }
+  vec3 light = lampColor * key + around;
   float edge = 1.0 - max(0.0, smoothN.z);
-  float moon = smoothstep(0.45, 1.0, edge) * smoothstep(0.0, 0.75, smoothN.x * 0.9 + smoothN.y * 0.35);
+  float moon = smoothstep(0.45, 1.0, edge) * smoothstep(0.0, 0.75, smoothN.x * 0.9 * moonSide + smoothN.y * 0.35);
   vec3 c;
   if (metal) {
     vec3 seen = room(reflect(-v, n));
@@ -195,7 +251,7 @@ void main() {
     c += vec3(1.0, 0.93, 0.8) * pow(max(0.0, dot(n, normalize(lamp + v))), sharp) * gloss * (eye ? 2.6 : 0.5);
     c += room(reflect(-v, n)) * f * gloss * 0.8;
   }
-  c += vec3(0.3, 0.42, 0.85) * moon * (fur || cloth ? 0.42 : 0.3) * (1.0 + moonlit);
+  c += moonColor * moon * mix(0.5, 1.0, open) * (fur || cloth ? 0.42 : 0.3) * (1.0 + moonlit);
   c = mix(c, base * 1.9, vFinish.y);
   c *= exposure;
   // Film-like rolling off of the brightest parts.
@@ -203,7 +259,7 @@ void main() {
   gl_FragColor = vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
 }`;
 /** Fur is drawn as layers one above another: one in a heist, many up close. */
-const LAYERS = { heist: 1, close: 16 };
+const LAYERS = { heist: 1, film: 9, close: 16 };
 
 interface Shape {
   kit: Kit;
@@ -241,22 +297,67 @@ const camera = new OrthographicCamera(-FOOT_X, CELL - FOOT_X, FOOT_Y, FOOT_Y - C
 const moonlit = { value: 0 };
 /** Heists tint everyone by the light they stand in, so they start brighter there. */
 const exposure = { value: 1 };
+/** The light characters stand in. Heists and portraits use this one; scenes set their own. */
+export interface Light {
+  lamp: V3; // where the main light comes from, as the camera sees it (x right, y up, z toward you)
+  color: V3;
+  below: V3; // the light all around, from the floor and from above
+  above: V3;
+  moon: V3; // the light along the edge facing `side`
+  side: 1 | -1;
+  moonlit: number;
+  exposure: number;
+}
+export const INDOORS: Light = {
+  lamp: [-0.5, 0.72, 0.6],
+  color: [1.75, 1.6, 1.36],
+  below: [0.13, 0.105, 0.14],
+  above: [0.42, 0.47, 0.72],
+  moon: [0.3, 0.42, 0.85],
+  side: 1,
+  moonlit: 0,
+  exposure: 1,
+};
+const lit = {
+  lampAt: { value: new Vector3() },
+  lampColor: { value: new Vector3() },
+  below: { value: new Vector3() },
+  above: { value: new Vector3() },
+  moonColor: { value: new Vector3() },
+  moonSide: { value: 1 },
+  // Shadows the cast throw on themselves and each other (in scenes only).
+  mapped: { value: 0 },
+  lampMap: { value: new Matrix4() },
+  skyMap: { value: new Matrix4() },
+  lampDepth: { value: null as DepthTexture | null },
+  skyDepth: { value: null as DepthTexture | null },
+};
+function setLight(l: Light): void {
+  lit.lampAt.value.set(...l.lamp);
+  lit.lampColor.value.set(...l.color);
+  lit.below.value.set(...l.below);
+  lit.above.value.set(...l.above);
+  lit.moonColor.value.set(...l.moon);
+  lit.moonSide.value = l.side;
+  moonlit.value = l.moonlit;
+  exposure.value = l.exposure;
+}
 function material(shell: number): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { shell: { value: shell }, moonlit, exposure },
+    uniforms: { shell: { value: shell }, moonlit, exposure, ...lit },
     side: FrontSide,
   });
 }
 const skin = material(0);
-const coats = { heist: layers(LAYERS.heist), close: layers(LAYERS.close) };
+const coats = { heist: layers(LAYERS.heist), film: layers(LAYERS.film), close: layers(LAYERS.close) };
 function layers(n: number): ShaderMaterial[] {
   return Array.from({ length: n }, (_, i) => material(n > 1 ? (i + 1) / n : 0.6));
 }
 type Look = keyof typeof LAYERS;
 /** How smooth the models are for each. */
-const SMOOTH: Record<Look, number> = { heist: 0.5, close: 1.25 };
+const SMOOTH: Record<Look, number> = { heist: 0.5, film: 1.15, close: 1.25 };
 
 const kits = new Map<string, Shape>();
 const pool = new Map<string, Model>();
@@ -286,21 +387,32 @@ export function stageReady(): boolean {
 /** Builds every model ahead of time, so the first heist doesn't stutter. */
 export function buildModels(): void {
   if (!stageReady()) return;
-  for (const n of Object.keys(TALL) as ModelName[]) shape(n);
+  for (const n of Object.keys(TALL) as ModelName[]) if (!EXTRAS.includes(n)) shape(n);
+}
+
+/** Builds some of the cast for a scene that's about to start. */
+export function warmUp(names: ModelName[]): void {
+  if (stageReady()) for (const n of names) model(n, 'film');
 }
 
 function shape(name: ModelName, look: Look = 'heist'): Shape {
   const id = `${name} ${look}`;
   let s = kits.get(id);
   if (!s) {
-    const kit = isCat(name) ? buildCat(name, SMOOTH[look]) : buildGuard(name, SMOOTH[look]);
+    const kit = build(name, SMOOTH[look]);
     s = { kit, geometry: kit.geometry(), rig: new Rig(kit.bones) };
     kits.set(id, s);
   }
   return s;
 }
-function isCat(n: ModelName): n is 'leo' | 'luna' | 'mittens' | 'sammy' | 'prof' | 'nightclaw' {
-  return ['leo', 'luna', 'mittens', 'sammy', 'prof', 'nightclaw'].includes(n);
+function isCat(n: ModelName): n is CatName {
+  return ['leo', 'luna', 'mittens', 'sammy', 'prof', 'nightclaw', 'narrator', 'fence'].includes(n);
+}
+function build(n: ModelName, fine: number): Kit {
+  if (isCat(n)) return buildCat(n, fine);
+  if (n === 'nap') return buildNap(fine);
+  if (n === 'owner') return buildOwner(fine);
+  return buildGuard(n, fine);
 }
 
 function model(name: ModelName, look: Look): Model {
@@ -333,7 +445,7 @@ function model(name: ModelName, look: Look): Model {
 
 const images = new Map<string, string>();
 /** A still picture of a character for the menus: all of them, or a head and shoulders with the night behind. */
-export function modelImage(name: ModelName, shot: 'full' | 'face' = 'full'): string | undefined {
+export function modelImage(name: ModelName, shot: 'full' | 'face' | 'bust' = 'full'): string | undefined {
   const id = `${name} ${shot}`;
   const have = images.get(id);
   if (have) return have;
@@ -345,8 +457,8 @@ export function modelImage(name: ModelName, shot: 'full' | 'face' = 'full'): str
     yaw: face ? 0.42 : 0.5,
     time: 1,
     move: { id: '', mood: name === 'sleepy' || face ? '' : 'wary', load: 0.6 },
-    zoom: face ? 5.6 : name === 'sniffer' ? 2.3 : 1.85,
-    lookAt: face ? tall(name) * 0.8 : name === 'sniffer' ? 22 : 35,
+    zoom: face ? 4.9 : shot === 'bust' ? 3 : name === 'sniffer' ? 2.3 : 1.85,
+    lookAt: face ? tall(name) * 0.83 : shot === 'bust' ? 50 : name === 'sniffer' ? 22 : 35,
   });
   if (!drawn) return undefined;
   if (face) {
@@ -460,14 +572,19 @@ function remember(
 
 function show(name: ModelName, pose: Pose, yaw: number, look: Look): void {
   const m = model(name, look);
-  moonlit.value = name === 'leo' ? 1.6 : 0;
-  exposure.value = look === 'heist' ? 1.55 : 1.05;
+  setLight({ ...INDOORS, moonlit: name === 'leo' ? 1.6 : 0, exposure: look === 'heist' ? 1.55 : 1.05 });
   if (shown && shown !== m) shown.mesh.visible = false;
   shown = m;
   m.mesh.visible = true;
   m.mesh.rotation.y = yaw;
-  applyPose(pose, m.bones, m.rest);
+  dress(name, m, pose);
   m.mesh.updateMatrixWorld(true);
+}
+
+/** Puts a pose on a model's bones. */
+function dress(name: ModelName, m: Model, pose: Pose): void {
+  applyPose(pose, m.bones, m.rest);
+  if (isCat(name)) m.bones.get('head')!.scale.multiplyScalar(CAT_HEAD);
 }
 
 // The heist's cells
@@ -619,4 +736,254 @@ export function portrait3d(
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(r.domElement, 0, 0, w, h, 0, 0, w, h);
   return true;
+}
+
+// Scenes: several characters together, seen through the same camera as the picture behind them.
+
+/** Meters to a model's unit: Leo is about 90 cm tall. */
+const METER = 1 / 0.015;
+
+/** One of the cast in a scene. */
+export interface Actor {
+  name: ModelName;
+  at: V3; // meters: x right, y up, z toward the camera
+  yaw: number;
+  move: Move;
+  size?: number;
+  still?: boolean; // no springs or easing between poses
+  /** Adjusts the pose last of all. */
+  tune?: (p: Pose, rig: Rig) => void;
+  /** Something held: a prop, by the bone that carries it, and where it sits from there. */
+  holds?: { prop: PropName; bone: string; at: V3; turn?: V3; size?: number };
+}
+/** A camera, as Blender had it. */
+export interface Lens {
+  w: number;
+  h: number;
+  at: number[];
+  to: number[];
+  fov: number;
+}
+/** The part of the picture that shows, in the picture's own pixels. */
+export interface View {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const lens = new PerspectiveCamera();
+/** Flattens a character onto the floor, away from the light. */
+const flat = { slant: { value: new Vector3() }, floor: { value: 0 } };
+const shade = new ShaderMaterial({
+  vertexShader: `
+#include <skinning_pars_vertex>
+uniform vec3 slant;
+uniform float floor;
+void main() {
+  #include <skinbase_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 p = modelMatrix * vec4(transformed, 1.0);
+  float up = max(0.0, p.y - floor);
+  p.xz += slant.xz * up;
+  p.y = floor;
+  gl_Position = projectionMatrix * viewMatrix * p;
+}`,
+  fragmentShader: 'void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); }',
+  uniforms: flat,
+});
+const depth = new ShaderMaterial({
+  vertexShader: `
+#include <skinning_pars_vertex>
+void main() {
+  #include <skinbase_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+}`,
+  fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }',
+});
+const soft = document.createElement('canvas');
+
+/**
+ * Draws the cast onto a page canvas, over whatever is already there, with their shadows on the floor.
+ * `slant` is how far a shadow falls along x and z for each unit of height.
+ */
+export function drawCast(
+  canvas: HTMLCanvasElement,
+  cast: { who: object; actor: Actor }[],
+  cam: Lens,
+  view: View,
+  light: Light,
+  shadow: { slant: [number, number]; dark: number; floor?: number },
+  time: number,
+): boolean {
+  if (!stageReady() || !renderer) return false;
+  const r = renderer;
+  const { width: w, height: h } = canvas;
+  if (r.domElement.width < w || r.domElement.height < h) {
+    r.setSize(Math.max(w, r.domElement.width), Math.max(h, r.domElement.height), false);
+    res = 0;
+  }
+  drawn = '';
+  lens.fov = cam.fov;
+  lens.aspect = cam.w / cam.h;
+  lens.near = 0.1 * METER;
+  lens.far = 40 * METER;
+  lens.position.set(cam.at[0], cam.at[1], cam.at[2]).multiplyScalar(METER);
+  lens.lookAt(cam.to[0] * METER, cam.to[1] * METER, cam.to[2] * METER);
+  lens.setViewOffset(cam.w, cam.h, view.x, view.y, view.w, view.h);
+  lens.updateProjectionMatrix();
+
+  if (shown) shown.mesh.visible = false;
+  shown = null;
+  const used: Object3D[] = [];
+  for (const { who, actor: a } of cast) {
+    const m = model(a.name, 'film');
+    let pose: Pose;
+    let yaw = a.yaw;
+    if (a.still) {
+      pose = new Pose();
+      poseFor(a.name, shape(a.name).rig, a.move, time, pose);
+    } else {
+      const mem = remember(who, a.name, a.yaw, 0, time, a.move);
+      pose = mem.drawn.copy();
+      yaw = mem.yaw;
+    }
+    a.tune?.(pose, shape(a.name).rig);
+    m.mesh.visible = true;
+    m.mesh.position.set(...a.at).multiplyScalar(METER);
+    m.mesh.rotation.y = yaw;
+    m.mesh.scale.setScalar(a.size ?? 1);
+    dress(a.name, m, pose);
+    m.mesh.updateMatrixWorld(true);
+    used.push(m.mesh);
+    if (a.holds) {
+      const p = propMesh(a.holds.prop);
+      const hand = m.bones.get(a.holds.bone)!;
+      p.visible = true;
+      p.position.set(...a.holds.at);
+      p.rotation.set(...(a.holds.turn ?? [0, 0, 0]));
+      p.scale.setScalar(a.holds.size ?? 1);
+      p.updateMatrix();
+      p.matrixAutoUpdate = false;
+      p.matrix.premultiply(hand.matrixWorld);
+      p.updateMatrixWorld(true);
+      used.push(p);
+    }
+  }
+  const ctx = canvas.getContext('2d')!;
+  // The shadows, drawn small so that they come out soft.
+  if (shadow.dark > 0) {
+    const [sw, sh] = [Math.ceil(w / 9), Math.ceil(h / 9)];
+    flat.slant.value.set(shadow.slant[0], 0, shadow.slant[1]);
+    flat.floor.value = (shadow.floor ?? 0) * METER + 0.05;
+    scene.overrideMaterial = shade;
+    window3d(r, 0, 0, sw, sh);
+    r.render(scene, lens);
+    scene.overrideMaterial = null;
+    soft.width = sw;
+    soft.height = sh;
+    const s = soft.getContext('2d')!;
+    s.drawImage(r.domElement, 0, 0, sw, sh, 0, 0, sw, sh);
+    ctx.globalAlpha = shadow.dark / 3;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    // Three times over, a little apart, to blur the steps of the small picture.
+    const d = w / 260;
+    for (const [x, y] of [
+      [-d, 0],
+      [d, 0],
+      [0, d * 0.7],
+    ])
+      ctx.drawImage(soft, x, y, w, h);
+    ctx.globalAlpha = 1;
+  }
+  setLight(light);
+  castShadows(
+    r,
+    cast.map((c) => c.actor.at),
+    light,
+  );
+  window3d(r, 0, 0, w, h);
+  r.render(scene, lens);
+  lit.mapped.value = 0;
+  ctx.drawImage(r.domElement, 0, 0, w, h, 0, 0, w, h);
+  for (const o of used) o.visible = false;
+  for (const { actor: a } of cast) {
+    // As the heists and portraits expect to find them.
+    const m = model(a.name, 'film').mesh;
+    m.position.set(0, 0, 0);
+    m.scale.setScalar(1);
+  }
+  return true;
+}
+const lamps = [new OrthographicCamera(), new OrthographicCamera()];
+let maps: WebGLRenderTarget[] = [];
+/** Works out what the main light, and the sky, can see of the cast. */
+function castShadows(r: WebGLRenderer, at: V3[], light: Light): void {
+  if (!at.length) return;
+  if (!maps.length)
+    maps = [1536, 768].map((n) => {
+      const t = new WebGLRenderTarget(n, n);
+      t.depthTexture = new DepthTexture(n, n);
+      return t;
+    });
+  const mid = at.reduce((a, p) => a.add(new Vector3(...p)), new Vector3()).divideScalar(at.length);
+  const wide = Math.max(...at.map((p) => mid.distanceTo(new Vector3(...p)))) + 0.75;
+  mid.y += 0.45;
+  lens.updateMatrixWorld();
+  const from = [
+    new Vector3(...light.lamp).normalize().transformDirection(lens.matrixWorld),
+    new Vector3(0.12, 1, 0.2).normalize(),
+  ];
+  scene.overrideMaterial = depth;
+  from.forEach((d, i) => {
+    const c = lamps[i];
+    const half = wide * METER;
+    c.left = c.bottom = -half;
+    c.right = c.top = half;
+    c.near = 0;
+    c.far = half * 4;
+    c.position
+      .copy(mid)
+      .multiplyScalar(METER)
+      .addScaledVector(d, half * 2);
+    c.lookAt(mid.x * METER, mid.y * METER, mid.z * METER);
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    r.setRenderTarget(maps[i]);
+    r.clear();
+    r.render(scene, c);
+    (i ? lit.skyMap : lit.lampMap).value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+  });
+  r.setRenderTarget(null);
+  scene.overrideMaterial = null;
+  lit.lampDepth.value = maps[0].depthTexture;
+  lit.skyDepth.value = maps[1].depthTexture;
+  lit.mapped.value = 1;
+}
+/** Points the renderer at the top left `w` by `h` of its canvas. */
+function window3d(r: WebGLRenderer, x: number, y: number, w: number, h: number): void {
+  r.setViewport(x, r.domElement.height - h - y, w, h);
+  r.setScissor(x, r.domElement.height - h - y, w, h);
+  r.clear();
+}
+
+const props = new Map<PropName, SkinnedMesh>();
+function propMesh(name: PropName): SkinnedMesh {
+  let m = props.get(name);
+  if (!m) {
+    const kit = buildProp(name);
+    const { root, skeleton } = kit.skeleton();
+    m = new SkinnedMesh(kit.geometry(), skin);
+    m.add(root);
+    m.bind(skeleton, m.matrixWorld);
+    m.frustumCulled = false;
+    m.visible = false;
+    scene.add(m);
+    props.set(name, m);
+  }
+  return m;
 }

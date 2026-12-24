@@ -19,7 +19,7 @@ import {
 import { ease, Kit, type Paint, type V3 } from './kit';
 import { belt, body, type Body, buttons, collar, jacket, type Ring, trunk } from './tailor';
 
-export type CatName = 'leo' | 'luna' | 'mittens' | 'sammy' | 'prof' | 'nightclaw';
+export type CatName = 'leo' | 'luna' | 'mittens' | 'sammy' | 'prof' | 'nightclaw' | 'narrator' | 'fence';
 
 interface CatLook {
   tall?: number; // against Leo's height
@@ -37,11 +37,12 @@ interface CatLook {
   tail: Paint;
   tailSize?: number;
   whiskers?: number;
+  ears?: number; // against a cat's
 }
 
 const BRASS = 0xb98a3c;
 const STEEL = 0x9aa3b4;
-const FLESH = 0x8a5a58;
+const FLESH = 0xa87472;
 
 /** Tabby bars across the brow and down the cheeks. */
 function tabby(d: Vector3, light: number, dark: number, muzzle: number): number {
@@ -59,7 +60,7 @@ const LOOKS: Record<CatName, CatLook> = {
   leo: {
     coat: (d) => {
       // A tuxedo cat: black, with a white blaze widening into a white muzzle and throat.
-      const blaze = d.z > 0.2 && Math.abs(d.x) < 0.05 + Math.max(0, 0.2 - d.y) * 0.62;
+      const blaze = d.z > 0.2 && d.y < 0.62 && Math.abs(d.x) < 0.035 + Math.max(0, 0.12 - d.y) * 0.85;
       return blaze || (d.z > -0.2 && d.y < -0.42 - Math.abs(d.x) * 0.1) ? 0xf1ece4 : 0x2b2a38;
     },
     body: 0x2b2a38,
@@ -67,8 +68,8 @@ const LOOKS: Record<CatName, CatLook> = {
     ear: 0x2b2a38,
     nose: 0xb87578,
     iris: 0xd59a1e,
-    lid: 0x23222e,
-    narrow: 0.22,
+    lid: 0x2b2a37,
+    narrow: 0.12,
     tail: (_d, t) => (t > 0.86 ? 0xf1ece4 : 0x2b2a38),
   },
   luna: {
@@ -135,7 +136,7 @@ const LOOKS: Record<CatName, CatLook> = {
     cheeks: 0.85,
     furry: 1.15,
     coat: (d) =>
-      d.z > 0.3 && d.y < -0.32 ? 0x8d8d9c : d.y > 0.4 && Math.abs(d.x) < 0.2 ? 0x6b6b7a : 0x353543,
+      d.z > 0.3 && d.y < -0.32 ? 0x8d8d9c : d.y > 0.4 && d.z > 0 && Math.abs(d.x) < 0.2 ? 0x6b6b7a : 0x353543,
     body: 0x353543,
     hand: 0x353543,
     ear: 0x2b2b38,
@@ -145,6 +146,51 @@ const LOOKS: Record<CatName, CatLook> = {
     narrow: 0.42,
     tail: (_d, t) => (t > 0.8 ? 0x8d8d9c : 0x353543),
     tailSize: 1.25,
+  },
+  narrator: {
+    // A blue-gray tom who has seen a good deal of this city.
+    wide: 1.12,
+    cheeks: 1.3,
+    furry: 1.1,
+    coat: (d) => (d.z > 0.35 && d.y < -0.34 ? 0x9a9eaa : 0x6a7080),
+    body: 0x6a7080,
+    hand: 0x6a7080,
+    ear: 0x5c6272,
+    nose: 0x4a4652,
+    iris: 0xc48a2a,
+    lid: 0x545a69,
+    narrow: 0.34,
+    tail: 0x6a7080,
+    tailSize: 1.1,
+  },
+  fence: {
+    // Slick Whiskers, a raccoon.
+    wide: 1.16,
+    cheeks: 1.5,
+    furry: 1.3,
+    ears: 0.68,
+    coat: (d) => {
+      if (d.z > 0.2 && d.y < -0.24 && Math.abs(d.x) < 0.45) return 0xe6e0d4;
+      if (
+        d.z > -0.1 &&
+        d.y > -0.34 + Math.abs(d.x) * 0.1 &&
+        d.y < 0.24 - Math.abs(d.x) * 0.25 &&
+        Math.abs(d.x) > 0.1
+      )
+        return 0x23202a;
+      if (d.z > 0 && d.y >= 0.2 && d.y < 0.42) return 0xd8d2c8;
+      if (d.y < -0.2 && Math.abs(d.x) > 0.45) return 0xcfc9bf;
+      return 0x77727c;
+    },
+    body: 0x77727c,
+    hand: 0x2c2832,
+    ear: 0x4a4652,
+    nose: 0x1a171e,
+    iris: 0x8a6a3a,
+    lid: 0x1c1a22,
+    narrow: 0.3,
+    tail: bars(0x9a948f, 0x2c2832, 0x2c2832),
+    tailSize: 1.7,
   },
 };
 
@@ -226,44 +272,48 @@ function tail(k: Kit, L: CatLook, f: Frame): void {
   });
 }
 
-function head(k: Kit, L: CatLook, f: Frame, name: CatName): void {
+function head(k: Kit, L: CatLook, f: Frame, name: CatName, bare = false): void {
   const c: V3 = [0, f.neck + 6.9, 1.3];
   const full = L.cheeks ?? 1;
   const furry = L.furry ?? 1;
+  const big = L.ears ?? 1;
   // The neck.
-  k.tube(
-    [
-      [0, f.neck - 2.4, -0.4],
-      [0, f.neck + 1.5, 0],
-      [0, f.neck + 4.4, 0.4],
-    ],
-    [3.3, 3.2, 3.9],
-    {
-      paint: name === 'leo' ? (_d, _t, p) => (p.z > 1.6 ? 0xf1ece4 : L.body) : L.body,
-      stuff: 'fur',
-      fur: 0.8 * furry,
-      bone: (_p, t) => ['chest', 'head', ease(0.3, 0.9, t)],
-      detail: 1.4,
-    },
-  );
+  if (!bare)
+    k.tube(
+      [
+        [0, f.neck - 2.4, -0.4],
+        [0, f.neck + 1.5, 0],
+        [0, f.neck + 4.4, 0.4],
+      ],
+      [4.5, 4.3, 4.8],
+      {
+        paint: name === 'leo' ? (_d, _t, p) => (p.z > 1.6 ? 0xf1ece4 : L.body) : L.body,
+        stuff: 'fur',
+        fur: 0.4 * furry,
+        bone: (_p, t) => ['chest', 'head', ease(0.3, 0.9, t)],
+        detail: 1.4,
+      },
+    );
+  // A cat's face is wide and short: a round skull, a clear step down to a blunt muzzle, and full whisker pads.
+  // (Any longer in the nose and it turns into a rat.)
   const on = skull(
     k,
     c,
-    [6.1, 5.7, 6.2],
+    [6.75, 6, 5.9],
     [
-      { at: [0, -0.3, 0.95], wide: 0.42, by: [0, -0.7, 2.7] }, // the muzzle
-      ...both([0.2, -0.36, 0.9], 0.2, [0.55, 0, 0.55]), // the pads the whiskers grow from
-      { at: [0, -0.68, 0.72], wide: 0.24, by: [0, -0.5, 1.3] }, // the chin
-      { at: [0, 0.02, 1], wide: 0.24, by: [0, 0.1, 1.1] }, // the bridge of the nose
-      ...both([0.42, 0.1, 0.9], 0.2, [0, 0, -0.9]), // the eye sockets
-      ...both([0.42, 0.42, 0.8], 0.24, [0, 0.1, 0.5]), // the brow
-      ...both([0.9, -0.32, 0.2], 0.42, [1.25 * full, -0.7 * full, 0]), // the cheeks
+      { at: [0, -0.42, 0.9], wide: 0.5, by: [0, -0.35, 1.25] }, // the muzzle
+      ...both([0.24, -0.42, 0.88], 0.23, [0.75, -0.1, 0.95]), // the pads the whiskers grow from
+      { at: [0, -0.74, 0.66], wide: 0.26, by: [0, -0.55, 1.35] }, // the chin
+      { at: [0, -0.05, 1], wide: 0.2, by: [0, 0, 0.95] }, // the bridge of the nose
+      { at: [0, 0.42, 0.9], wide: 0.4, by: [0, 0.1, 0.45] }, // the forehead
+      ...both([0.42, 0.06, 0.9], 0.21, [0, 0, -0.7]), // the eye sockets
+      ...both([0.95, -0.38, 0.32], 0.45, [1.15 * full, -0.75 * full, 0.35 * full]), // the cheeks
     ],
-    { paint: L.coat, fur: 0.75 * furry, crown: 0.9 },
+    { paint: L.coat, fur: 0.75 * furry, crown: 0.86 },
   );
   // Nose and mouth.
-  const nose = on(0, -0.17, 1);
-  k.ball([0, nose[1], nose[2] - 0.12], [0.95, 0.62, 0.55], {
+  const nose = on(0, -0.24, 1);
+  k.ball([0, nose[1], nose[2] - 0.16], [0.92, 0.6, 0.5], {
     paint: L.nose,
     bone: 'head',
     gloss: 0.45,
@@ -273,41 +323,48 @@ function head(k: Kit, L: CatLook, f: Frame, name: CatName): void {
     },
   });
   const lip = 0x2a1a20;
-  const m0 = on(0, -0.27, 1);
-  const m1 = on(0, -0.44, 0.96);
+  const m0 = on(0, -0.33, 1);
+  const m1 = on(0, -0.52, 0.94);
   k.tube([m0, [0, (m0[1] + m1[1]) / 2, (m0[2] + m1[2]) / 2 + 0.03], m1], [0.09, 0.1, 0.1], {
     paint: lip,
     bone: 'head',
     detail: 0.6,
   });
   for (const [s] of SIDES)
-    k.tube([m1, on(s * 0.16, -0.53, 0.9), on(s * 0.36, -0.5, 0.82)], [0.1, 0.13, 0.05], {
+    k.tube([m1, on(s * 0.17, -0.63, 0.88), on(s * 0.4, -0.6, 0.8)], [0.1, 0.13, 0.05], {
       paint: lip,
       bone: 'head',
       detail: 0.8,
     });
-  const w = on(0.3, -0.34, 0.9);
-  whiskers(k, [w[0], w[1], w[2]], 6.5, L.whiskers ?? 0xe8e6ee);
+  const w = on(0.33, -0.42, 0.86);
+  whiskers(k, [w[0], w[1], w[2]], 6.2, L.whiskers ?? 0xe8e6ee);
   // Eyes: large for the head, as a cat's are, but set into it and all iris.
-  const sit = on(0.42, 0.1, 0.9);
+  const sit = on(0.43, 0.06, 0.9);
   for (const [s] of SIDES)
-    eye(k, s, [s * (sit[0] + 0.1), f.eyes, sit[2] - 0.98], 1.84, {
+    eye(k, s, [s * (sit[0] + 0.05), f.eyes - 0.3, sit[2] - 1.15], 2.12, {
       iris: L.iris,
       slit: true,
       lid: L.lid,
-      out: 0.42,
-      tilt: 0.24,
-      upper: 0.56 - L.narrow,
-      lower: 0.7 - L.narrow * 0.5,
+      out: 0.36,
+      tilt: 0.2,
+      upper: 0.68 - L.narrow,
+      lower: 0.72 - L.narrow * 0.4,
       glow: 0.22,
     });
   for (const [s, n] of SIDES) {
     k.bone(`ear${n}`, 'head', [s * 3.5, c[1] + 4, 0]);
-    ear(k, n, [s * 3.75, c[1] + 3.1, 0.3], [s * 5.7, c[1] + 9.6, -0.2], [s * 2.95, -1.7, -0.6], {
-      back: L.ear,
-      inside: FLESH,
-      fur: 0.35 * furry,
-    });
+    ear(
+      k,
+      n,
+      [s * 3.95, c[1] + 3, 0.5],
+      [s * (3.95 + 1.95 * big), c[1] + 3 + 5.5 * big, 0.5],
+      [s * 3.05 * big, -1.75 * big, -0.7],
+      {
+        back: L.ear,
+        inside: FLESH,
+        fur: 0.35 * furry,
+      },
+    );
   }
 }
 
@@ -376,6 +433,37 @@ function goggles(b: Body, rim: number, glass: number): void {
       [0.45, 0.5, 0.5, 0.45],
       { paint: 0x33251c, gloss: 0.3, bone: 'head' },
     );
+}
+
+/** A soft felt hat, pinched at the front, pulled down between the ears. */
+function fedora(b: Body, felt: number, band: number): void {
+  const at: V3 = [0, b.f.neck + 6.9 + 3.7, 0.2];
+  const turn: V3 = [0.1, 0, 0.1];
+  b.k.stack(
+    at,
+    [
+      [0, 9.4, 9.6, 0.4],
+      [0.35, 9.5, 9.7, 0.4],
+      [0.6, 6, 6.6, 0],
+      [0.9, 5.4, 5.9, 0],
+      [2.5, 5.2, 5.7, 0],
+      [4.7, 4.5, 5.2, -0.1],
+      [5.4, 2.6, 3.7, -0.3],
+      [4.9, 0.8, 2, -0.4],
+    ],
+    {
+      paint: (_d, t) => (t > 0.4 && t < 0.55 ? band : felt),
+      stuff: 'cloth',
+      bone: 'head',
+      turn,
+      detail: 2.2,
+      smooth: 3,
+    },
+  );
+}
+/** A cat's face on its own, for a body that isn't one of these. */
+export function leoHead(k: Kit, f: Frame): void {
+  head(k, LOOKS.leo, f, 'leo', true);
 }
 
 type Outfit = (b: Body) => void;
@@ -723,5 +811,103 @@ const OUTFITS: Record<CatName, Outfit> = {
         turn: [Math.PI / 2, 0, 0],
       });
     handAt(k, -1, 'R', [-wx, wy, wz], 1.15, { paint: STEEL, stuff: 'metal', gloss: 0.9, claws: 0xd5dbe8 });
+  },
+  narrator: (b) => {
+    // A trench coat with the collar up, a fedora, and a gold monocle.
+    const { k, f } = b;
+    const coat = 0x8d7a5c;
+    trunk(b, { paint: 0xd8d2c4, seat: 0x35333c });
+    jacket(b, {
+      top: 50.6,
+      hem: 31,
+      button: 43,
+      paint: coat,
+      inner: 0x5a3a30,
+      lapel: 0x7d6b50,
+      gloss: 0.05,
+      neckline: 0.6,
+      out: 0.8,
+    });
+    skirts(k, 33, 17, [7.6, 6.6], { outer: coat, inner: 0x5a3a30, wrap: 2.9, flare: 2 });
+    belt(b, 34.6, 0x6b5a42, BRASS, 1.3);
+    buttons(b, [42, 39, 36.6], 2.2, 0x3a2f24, 1.05);
+    buttons(b, [42, 39, 36.6], -2.2, 0x3a2f24, 1.05);
+    sleeves(k, f, { paint: coat, thick: 1.12, cuff: 0x7d6b50 });
+    trousers(k, f, { paint: 0x35333c, thick: 1.08, shoe: 0x2a1c16, gloss: 0.8 });
+    collar(b, 0xe4dfd2);
+    k.ball([0, f.neck - 3.2, 4.4], [0.9, 2.6, 0.4], { paint: 0x7a2430, stuff: 'cloth', bone: 'chest' });
+    // The collar, turned up at the back.
+    k.sheet(
+      18,
+      4,
+      (u, v) => {
+        const a = (u * 2 - 1) * 2.35;
+        const r = 4.7 + v * 1.1;
+        return new Vector3(Math.sin(a) * r * 1.1, f.neck - 2.8 + v * 3.6, -Math.cos(a) * r + 0.2);
+      },
+      0.4,
+      (u) => new Vector3(-Math.sin((u * 2 - 1) * 2.35), 0, Math.cos((u * 2 - 1) * 2.35)),
+      { outer: coat, inner: 0x7d6b50, stuff: 'cloth', bone: 'chest' },
+    );
+    fedora(b, 0x3a3a46, 0x7a2430);
+    k.ring([2.95, f.eyes - 0.3, 7.1], 2.35, 0.24, {
+      paint: 0xc9973a,
+      stuff: 'metal',
+      gloss: 1,
+      bone: 'head',
+      turn: [0, 0.4, 0],
+    });
+    k.tube(
+      [
+        [4.9, f.eyes - 1.2, 5.4],
+        [6.4, f.eyes - 6, 5],
+        [4.6, f.neck - 4, 6.2],
+      ],
+      [0.12, 0.12],
+      { paint: 0xc9973a, stuff: 'metal', gloss: 1, bone: 'head', detail: 0.8 },
+    );
+  },
+  fence: (b) => {
+    // Shirtsleeves, a plum pinstripe waistcoat, sleeve garters, a gold chain and a brown hat.
+    const { k, f } = b;
+    trunk(b, { paint: 0xe6dfd0, seat: 0x2b2730 });
+    jacket(b, {
+      top: 49.6,
+      hem: 30,
+      button: 43,
+      paint: 0x43273f,
+      inner: 0x2a1a28,
+      neckline: 0.55,
+      out: 0.6,
+    });
+    buttons(b, [41.5, 39, 36.5, 34], 0, BRASS, 1.05, true);
+    sleeves(k, f, { paint: 0xe6dfd0, thick: 1.12, cuff: 0xf3efe4 });
+    for (const [s] of SIDES)
+      k.ring([s * (f.armX * 0.45 + f.elbow[0] * 0.55), 43.4, -0.3], 2.75, 0.4, {
+        paint: 0x7a2430,
+        bone: s > 0 ? 'armL' : 'armR',
+        turn: [Math.PI / 2, 0, s * 0.18],
+      });
+    trousers(k, f, { paint: 0x2b2730, thick: 1.1, shoe: 0x2a1c16, gloss: 0.9 });
+    collar(b, 0xf3efe4);
+    for (const [s] of SIDES)
+      k.ball([s * 1.3, f.neck - 1.6, 4.3], [1.35, 0.85, 0.45], {
+        paint: 0xb08a3a,
+        gloss: 0.3,
+        bone: 'chest',
+        sculpt: (d) => {
+          d.y *= 0.5 + 0.6 * Math.max(0, d.x * s * 0.5 + 0.5);
+        },
+      });
+    k.tube(
+      [
+        [-4, 38.6, 5.6],
+        [-1.6, 36.8, 6.9],
+        [1.4, 37.6, 7],
+      ],
+      [0.2, 0.2, 0.2],
+      { paint: BRASS, stuff: 'metal', gloss: 1, bone: 'chest', detail: 0.8 },
+    );
+    fedora(b, 0x5a3c28, 0x2a1a12);
   },
 };

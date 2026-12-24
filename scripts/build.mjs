@@ -22,9 +22,10 @@ const result = await esbuild.build({
   loader: { '.webp': 'dataurl' },
 });
 const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>');
-// Fonts (SIL Open Font License, or Apache 2.0 for Luckiest Guy and Homemade Apple), inlined so they work offline.
+// Fonts (SIL Open Font License, or Apache 2.0 for Homemade Apple), inlined so they work offline.
 const FONTS = [
-  ['Luckiest Guy', 'luckiest-guy', [400]], // chunky cartoon headlines and buttons
+  ['Limelight', 'limelight', [400]], // the marquee: the logo and the big moments
+  ['Josefin Sans', 'josefin-sans', [600]], // headings, buttons and labels
   ['Nunito', 'nunito', [400, 600, 700, 800, 900]], // everything you read
   ['Patrick Hand', 'patrick-hand', [400]], // notes on the planning board
   ['UnifrakturMaguntia', 'unifrakturmaguntia', [400]], // the newspaper's masthead

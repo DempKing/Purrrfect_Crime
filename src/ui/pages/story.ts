@@ -1,7 +1,8 @@
 // Achievement telegrams, the narrator's scenes, the ending and the credits.
 import type { Achievement } from '../../meta/achievements';
-import { LEGEND_PICTURE } from '../pictures';
-import { esc, NARRATOR_SVG, on, show } from './common';
+import { playShot } from '../film';
+import { alleyScene, legendShot, type Scene } from '../scenes';
+import { esc, on, show } from './common';
 import { escToClose } from './title';
 
 /** A little card in the corner: an achievement unlocked. */
@@ -18,23 +19,29 @@ export function toast(a: Achievement): void {
 }
 // The narrator, between heists
 
-/** A scene of dialogue lines with a Next button; the last button runs `done`. */
+/** Somebody talking, played out by the cast with the words below. The last button runs `done`. */
 export function narratorScene(
   lines: string[],
   last: string,
   done: () => void,
-  speaker = { name: 'The narrator', portrait: NARRATOR_SVG },
+  { speaker = 'The narrator', scene = alleyScene }: { speaker?: string; scene?: Scene } = {},
 ): void {
   let i = 0;
+  let began = 0;
+  let now = 0;
   const el = show(
-    `<div class="scene caption-box"><div class="speaker"><div class="portrait-frame">${speaker.portrait}</div><div><span class="speaker-name">${esc(speaker.name)}</span><p id="line"></p></div></div><div class="row-buttons"><button id="next" class="primary"></button></div></div>`,
-    'overlay',
+    `<canvas class="cutscene" aria-hidden="true"></canvas>
+    <div class="scene subtitles"><span class="speaker-name">${esc(speaker)}</span><p id="line" aria-live="polite"></p><div class="row-buttons"><span class="line-count" aria-hidden="true"></span><button id="next" class="primary"></button></div></div>`,
+    'overlay film',
   );
   const line = el.querySelector('#line')!;
+  const count = el.querySelector('.line-count')!;
   const next = el.querySelector<HTMLButtonElement>('#next')!;
   const render = () => {
     line.innerHTML = lines[i];
     next.textContent = i === lines.length - 1 ? last : 'Next';
+    count.textContent = `${i + 1} / ${lines.length}`;
+    began = now;
   };
   next.addEventListener('click', () => {
     if (i < lines.length - 1) {
@@ -43,18 +50,20 @@ export function narratorScene(
     } else done();
   });
   render();
+  playShot(el.querySelector('canvas')!, (t) => scene((now = t), i, t - began));
 }
 // The ending
 
 export function legendaryCard(done: () => void): void {
   const el = show(
-    `<div class="legendary certificate"><img class="cert-portrait" src="${LEGEND_PICTURE}" alt=""><p class="cert-small">Let it be known that NightClaw names his successor</p><h1>Leo Tuxedo</h1><p class="legend-title">Legendary</p>
+    `<div class="legendary certificate"><canvas class="cert-portrait" aria-hidden="true"></canvas><p class="cert-small">Let it be known that NightClaw names his successor</p><h1>Leo Tuxedo</h1><p class="legend-title">Legendary</p>
       <p>The best thief this city has ever seen. Well, the best one still working.</p>
       <p class="cert-sign">NightClaw</p>
       <div class="row-buttons"><button id="legend-ok" class="primary">Roll the credits</button></div></div>`,
     'overlay dark',
   );
   on(el, '#legend-ok', done);
+  playShot(el.querySelector('canvas')!, legendShot);
 }
 /** One credit: what (or who) on the left, who (or a quip) across from it, and an optional small note. */
 type Credit = [left: string, right: string, note?: string];
@@ -100,7 +109,8 @@ export const CREDITS: { heading: string; rows: Credit[] }[] = [
     heading: 'Art and type',
     rows: [
       ['3D models', 'Poly Haven', 'polyhaven.com · CC0'],
-      ['Luckiest Guy', 'Astigmatic', 'Font · Apache License 2.0'],
+      ['Limelight', 'Sorkin Type', 'Font · SIL Open Font License'],
+      ['Josefin Sans', 'Santiago Orozco', 'Font · SIL Open Font License'],
       ['Nunito', 'Vernon Adams', 'Font · SIL Open Font License'],
       ['Patrick Hand', 'Patrick Wagesreiter', 'Font · SIL Open Font License'],
       ['UnifrakturMaguntia', 'j. ‘mach’ wust', 'Font · SIL Open Font License'],

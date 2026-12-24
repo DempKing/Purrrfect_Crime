@@ -56,6 +56,10 @@ export class Kit {
     this.bones.push({ name, parent, at: new Vector3(...at) });
   }
 
+  hasBone(name: string): boolean {
+    return this.index.has(name);
+  }
+
   /**
    * A grid of points closed in one direction (u goes all the way around) and running from one end to the
    * other in v. Each end is a single point or is left open.
@@ -279,7 +283,7 @@ export class Kit {
   ring(at: V3, r: number, thick: number, o: ShapeOpts & { turn?: V3; squash?: number }): void {
     const q = turned(o.turn);
     const nu = 6;
-    const nv = Math.max(12, Math.round(r * 3 * this.fine));
+    const nv = Math.max(this.fine > 1 ? 32 : 12, Math.round(r * 3 * this.fine));
     this.surface(
       nu,
       nv,
@@ -341,6 +345,31 @@ export class Kit {
                 ),
       },
     );
+  }
+
+  /** One flat triangle, facing away from the middle of the model. */
+  facet(
+    a: Vector3,
+    b: Vector3,
+    c: Vector3,
+    o: { paint: number; gloss: number; glow: number; bone: string },
+  ): void {
+    const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    const turned = n.dot(a) < 0;
+    if (turned) n.negate();
+    const base = this.pos.length / 3;
+    // No two facets quite alike, so that they sparkle as they turn.
+    const shade = 0.72 + 0.5 * Math.abs(Math.sin(a.x * 3.1 + b.y * 5.7 + c.z * 2.3));
+    for (const p of turned ? [a, c, b] : [a, b, c]) {
+      this.pos.push(p.x, p.y, p.z);
+      this.normal.push(n.x, n.y, n.z);
+      for (const s of [16, 8, 0]) this.color.push(Math.min(1, (((o.paint >> s) & 255) / 255) * shade));
+      this.finish.push(o.gloss, o.glow, 0);
+      this.grain.push(0, 0, STUFF.smooth);
+      this.skinI.push(this.id(o.bone), this.id(o.bone), 0, 0);
+      this.skinW.push(1, 0, 0, 0);
+    }
+    this.tris.push(base, base + 1, base + 2);
   }
 
   private id(name: string): number {

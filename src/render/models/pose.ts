@@ -75,6 +75,9 @@ export function applyPose(p: Pose, bones: Map<string, Bone>, rest: Map<string, R
     const s = p.size.get(name);
     b.scale.set(s?.[0] ?? 1, s?.[1] ?? 1, s?.[2] ?? 1);
   }
+  const shut = (p.size.get('eyes')?.[1] ?? 1) < 0.4;
+  bones.get('lids')?.scale.setScalar(shut ? 1 : 0.001);
+  if (shut) bones.get('eyes')?.scale.setScalar(0.001);
   const hips = bones.get('hips')!;
   const r = rest.get('hips')!;
   hips.position.set(r[0] + p.shift[0], r[1] + p.shift[1], r[2] + p.shift[2]);
@@ -218,6 +221,7 @@ function strideAt(m: Move, cycle: number): number {
 /** Works out the pose for a model at a moment. */
 export function poseFor(name: ModelName, rig: Rig, m: Move, t: number, p: Pose): void {
   if (name === 'sniffer') return dog(rig, m, t, p);
+  if (name === 'nap') return nap(m, t, p);
   const heavy = HEAVY.includes(name);
   const style = STYLE[name] ?? {};
   const feet: Record<Side, Foot> = { L: flat(rig, 'L'), R: flat(rig, 'R') };
@@ -319,7 +323,7 @@ function plant(p: Pose, rig: Rig, n: Side, f: Foot): void {
   p.turn.set(leg[2], [f.pitch - over, 0, 0]);
 }
 /** Puts a paw on a spot, part of the way (k). */
-function hand(p: Pose, rig: Rig, n: Side, to: R3, k: number): void {
+export function hand(p: Pose, rig: Rig, n: Side, to: R3, k: number): void {
   rig.reach(p, [`arm${n}`, `fore${n}`, `hand${n}`], to, -1, k);
 }
 
@@ -812,4 +816,13 @@ function dog(rig: Rig, m: Move, t: number, p: Pose): void {
   }
   p.add('tail0', m.gait === 'run' ? -0.5 : 0, sin(t * (m.mood ? 1.5 : 4)) * (m.mood ? 0.08 : 0.25));
   if (!m.asleep && t % 4.1 < 0.14) p.size.set('eyes', [1, 0.15, 1]);
+}
+
+/** Leo at home, curled up on his cushion: breathing, and now and then an ear. */
+function nap(m: Move, t: number, p: Pose): void {
+  const breath = sin(t * 1.5);
+  p.size.set('body', [1 + breath * 0.012, 1 + breath * 0.03, 1 + breath * 0.012]);
+  p.add('head', 0, breath * 0.008, 0.1);
+  if (m.asleep) p.size.set('eyes', [1, 0.08, 1]);
+  p.add('tail0', 0, 0.05 * sin(t * 0.6));
 }

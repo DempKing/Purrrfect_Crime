@@ -29,11 +29,12 @@ import {
 import { challengeProgress, hasLetter, LETTERS } from '../../meta/letters';
 import { allLoot } from '../../core/exhibits';
 import { RIVALS } from '../../core/game';
+import { modelImage } from '../../render/models/stage';
 import { hideoutPicture, landmark, portrait } from '../pictures';
 import { ACHIEVEMENTS } from '../../meta/achievements';
 import { lootPictureUrl } from '../../render/characters';
 import { MASTHEAD } from '../../meta/newspaper';
-import { CATEGORY_NAMES, catnip, esc, FENCE_SVG, money, on, sfx, show, tilt } from './common';
+import { CATEGORY_NAMES, catnip, esc, money, on, sfx, show, tilt } from './common';
 import { SEAL_SVG } from './letters';
 
 // The lair
@@ -191,7 +192,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
       <div class="stall">
         <div class="awning" aria-hidden="true"></div>
         <div class="fence-row">
-          <div class="fence-guy">${FENCE_SVG}</div>
+          <div class="fence-guy"><img src="${modelImage('fence', 'bust') ?? ''}" alt="Slick Whiskers, the fence"></div>
           <div class="speech"><b>Slick Whiskers, the fence</b>${line}</div>
         </div>
         <div class="counter">
