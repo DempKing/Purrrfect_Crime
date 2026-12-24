@@ -45,6 +45,8 @@ The characters are paintings in the style of the title art (`keyart.webp`). Thei
 (`anim_<name>_a.webp`, facing left) are cut into pieces that move by `python3 tools/puppets/make.py [name ...]`
 (it needs `pip install opencv-python-headless pillow`), into `art/sprites/puppets/`. The joints and outlines
 are in `tools/puppets/rigs.py`; after changing a painting, check them there.
+Their backs (`back_<name>.webp`) are painted by `python3 tools/puppets/backs.py [name ...]` (it needs `skia-python`);
+to replace one with your own, draw the head and body only, over the side view, and run `make.py` again.
 
 `node tools/prep-art.mjs` prepares the rest: loot pictures (`loot_*.webp`) into `art/sprites/loot/`, floor and
 wall textures into `art/sprites/tex/` at 256 × 256 (which heist uses which is in `src/render/surfaces.ts`), and

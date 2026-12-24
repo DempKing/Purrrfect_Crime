@@ -30,10 +30,9 @@ function figure(
   o: FigureOpts,
 ): { x: number; top: number } | null {
   if (!view.renderer) return null;
-  // The way they're heading on screen, or the way they face. Straight up or down keeps the last side.
+  // The way they're heading on screen, or the way they face.
   const f =
     a.dir === undefined ? faceSprite(view, a) : screenDir(view.proj, Math.cos(a.dir), Math.sin(a.dir));
-  if (Math.abs(f.x) > 0.12) a.flip = f.x > 0;
   const gait = a.gait ?? o.gait;
   const scale = o.scale ?? 1;
   const tex = puppet(
@@ -41,6 +40,7 @@ function figure(
     a,
     name,
     o.look ?? 'plain',
+    f,
     { ...o, gait },
     view.time,
     view.detail * scale,

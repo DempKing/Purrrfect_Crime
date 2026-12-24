@@ -2,7 +2,7 @@
 
     python3 tools/puppets/make.py [name...]      (needs opencv-python-headless and Pillow)
 
-Each character becomes one sheet of pieces (tail, legs, body) and a mesh for each piece: points on the
+Each character becomes one sheet of pieces (tail, legs, arms, body, and the body from behind) and a mesh for each piece: points on the
 painting, and how much each joint moves them. src/render/puppet.ts bends them.
 """
 import json
@@ -134,11 +134,8 @@ def captain(img):
 LOOKS = {"guard": {"sleepy": asleep, "captain": captain}}
 
 
-def build(name, rig, look=None):
-    img = Image.open(ROOT / f"art/models/anim_{name}_a.webp").convert("RGBA")
-    if look:
-        img = LOOKS[name][look](img)
-    rgba = np.array(img)
+def cut(rgba, rig):
+    """Which pixels belong to each limb, to the parts behind everything, and to the body."""
     shape = rgba.shape[:2]
     left = np.ones(shape, bool)
     for poly in rig.get("body", []):
@@ -169,7 +166,19 @@ def build(name, rig, look=None):
             left &= ~bit
             if (masks[limb] & grown).any():
                 masks[limb] |= bit
+    return masks, rear, left
 
+
+def build(name, rig, look=None):
+    img = Image.open(ROOT / f"art/models/anim_{name}_a.webp").convert("RGBA")
+    if look:
+        img = LOOKS[name][look](img)
+    rgba = np.array(img)
+    shape = rgba.shape[:2]
+    masks, rear, left = cut(rgba, rig)
+    behind = Image.open(ROOT / f"art/models/back_{name}.webp").convert("RGBA")
+    if look == "captain":
+        behind = captain(behind)
     soft = lambda poly, s: cv2.GaussianBlur(region(shape, poly).astype(np.float32), (0, 0), s)
     head = soft(rig["head"]["poly"], 9)
     cape = soft(rig["cape"]["poly"], 26) if "cape" in rig else None
@@ -276,9 +285,12 @@ def build(name, rig, look=None):
         if part in rig:
             limb(part)
 
+    # The head and body again, from behind (see backs.py).
+    add("behind", np.array(behind), body_weights)
+
     # Lay the pieces out on one sheet, side by side.
     sizes = [(int((b[2] - b[0]) * SCALE) + 1, int((b[3] - b[1]) * SCALE) + 1) for _, _, b, *_ in layers]
-    spots, x, y, row, width = [], PAD, PAD, 0, 560
+    spots, x, y, row, width = [], PAD, PAD, 0, 640
     for w, h in sizes:
         if x + w + PAD > width:
             x, y, row = PAD, y + row + PAD, 0

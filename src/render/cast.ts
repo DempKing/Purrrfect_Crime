@@ -36,7 +36,7 @@ export interface PuppetData {
   size: number[];
   ground: number;
   bones: string[];
-  /** Back to front: the mesh's points, where they are on the sheet, its triangles, and bone and weight pairs. */
+  /** Back to front, then the head and body from behind ("behind"). Each has the mesh's points, where they are on the sheet, its triangles, and bone and weight pairs. */
   layers: { part: string; at: number[]; uv: number[]; tris: number[]; w: number[][] }[];
   /** Hip, knee and ankle, how far the foot is tipped in the painting, and the foot's outline from the ankle. */
   legs: Record<string, { joints: number[][]; foot: number; sole: number[][] }>;
@@ -48,15 +48,26 @@ export interface PuppetData {
 interface Cast {
   data: PuppetData;
   tall: number; // height on screen, in game pixels
+  load?: [number, number, number]; // the sack on their back: its middle and size, in the painting
   sheets: Record<string, string>; // the painting, and other versions of it
 }
 
 export const PUPPETS: Record<PuppetName, Cast> = {
-  leo: { data: leo as unknown as PuppetData, tall: 71, sheets: { plain: leoSheet } },
-  luna: { data: luna as unknown as PuppetData, tall: 70, sheets: { plain: lunaSheet } },
-  mittens: { data: mittens as unknown as PuppetData, tall: 69, sheets: { plain: mittensSheet } },
-  sammy: { data: sammy as unknown as PuppetData, tall: 69, sheets: { plain: sammySheet } },
-  prof: { data: prof as unknown as PuppetData, tall: 67, sheets: { plain: profSheet } },
+  leo: { data: leo as unknown as PuppetData, tall: 71, load: [240, 215, 85], sheets: { plain: leoSheet } },
+  luna: { data: luna as unknown as PuppetData, tall: 70, load: [230, 205, 65], sheets: { plain: lunaSheet } },
+  mittens: {
+    data: mittens as unknown as PuppetData,
+    tall: 69,
+    load: [265, 180, 75],
+    sheets: { plain: mittensSheet },
+  },
+  sammy: {
+    data: sammy as unknown as PuppetData,
+    tall: 69,
+    load: [235, 175, 75],
+    sheets: { plain: sammySheet },
+  },
+  prof: { data: prof as unknown as PuppetData, tall: 67, load: [320, 220, 95], sheets: { plain: profSheet } },
   guard: {
     data: guard as unknown as PuppetData,
     tall: 78,

@@ -537,7 +537,11 @@ They move like real bodies, not cartoons. Feet are placed on the floor first and
 planted foot doesn't slide and the stride follows the distance covered; there's no bouncing or squashing.
 `src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
 
-The paintings show the left side and are mirrored for the right, so nobody turns their back to the camera.
+Everyone can head any way. The title art only has them from the front, so `tools/puppets/backs.py` paints each head
+and back from behind, in the same style (`art/models/back_<name>.webp`); with the front, and both mirrored, that
+covers every direction. The flat pieces have a depth, so a body turns in the round: the head looks first, the feet
+take small steps, the shoulders swing against the hips, and the sack bounces. Feet step along the tiles, toward the
+camera or away from it, and a leg looks longer or shorter as it does.
 
 - **Leo** has his loot sack, monocle, mask and tails. **Luna, Mittens, Sammy and Professor Paws** are the crew from
   the title. **NightClaw** is in his blue cape and silver mask.
