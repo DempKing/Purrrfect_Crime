@@ -525,42 +525,38 @@ far: security cameras, crates and crate stacks, desks, and whatever hangs on the
 
 ### 12.1b Characters and their animation
 
-The characters are live 3D models, built in code (`src/render/models/`) and seen from the game's own camera, so
-they turn smoothly to any angle. They should look like real animals in real clothes, not cartoons: natural
-proportions, heads sculpted from life, eyes that are all iris, muted colors and no outline. `kit.ts` makes soft
-shapes on a skeleton; `anatomy.ts` has the heads, eyes, ears and hands; `tailor.ts` cuts the clothes; `cats.ts` and
-`guards.ts` put the characters together; `pose.ts` works out every joint for each move; and `stage.ts` lights them
-(fur in layers, cloth, leather and metal, by lamplight and moonlight) in one small canvas that the heist draws from.
+Everyone looks the way they do in the title painting (`art/models/keyart.webp`): the same paintings are used in the
+heists, the menus, the story scenes and the store art. Don't replace them with 3D models or another style.
 
-They should move like real bodies, not cartoons. Feet are placed on the floor and the legs bent to reach them
-(`rig.ts`), so a planted foot doesn't slide; the weight shifts from foot to foot and the head stays level. The
-tail, cape, ears and sack are on springs (`follow.ts`). Reactions are small: no bouncing, no jumping on the
-spot. `src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
+In a heist each character is a painting that moves. `tools/puppets/make.py` cuts the side view
+(`art/models/anim_<name>_a.webp`) into a tail, legs, arms and body, paints on what the pieces hide from each other,
+and gives each piece a mesh with joints (listed by hand in `tools/puppets/rigs.py`). `src/render/motion.ts` works out
+where every joint goes, and `src/render/puppet.ts` bends the pieces and draws each character into a small picture.
 
-- **Leo:** a black and white tuxedo cat in a midnight tailcoat, gray waistcoat and dark red bow tie, brass goggles
-  pushed up on his forehead, and a canvas bag that swells as it fills. He turns to face the player when he's idle,
-  and stands on his page in the lair, where you can drag him round.
-- **Guards**, each with their own outline: the watchman (navy uniform, peaked cap, torch), the sleepy one (nightcap,
-  pajamas, cardigan), the captain (white cap, long burgundy greatcoat, mustache), the sniffer dog (a shepherd in a
-  harness) and the Robo-Guard (gunmetal and brass, top hat, one red lens). The planning board's mugshots are the
-  same models.
-- **Rivals and NightClaw:** Luna is a black cat in a belted indigo coat and short cape; Mittens an orange tabby in a
-  leather jacket; Sammy a gray tabby in a hoodie; Professor Paws a calico in a tweed waistcoat with an instrument
-  pack; NightClaw is taller, in leather armor and a long cloak, with a steel mask and claw. Portraits in the menus
-  are taken from the models; the title art and rooftop scenes are still paintings.
+They move like real bodies, not cartoons. Feet are placed on the floor first and the legs bent to reach them, so a
+planted foot doesn't slide and the stride follows the distance covered; there's no bouncing or squashing.
+`src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
 
-Moves blend into each other: breathing, glancing and blinking while they stand; walking (the stride follows the
-distance covered); running (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads
-into the dark; crawling on all fours in the vents; stretching out in a Pounce; climbing to the rafters; ducking
-into a crate; working at a lock with both paws; and paws up when he's caught. Sleeping guards nod, switched-off
-robots hang. Leo's paws match the job: picking, grabbing loot into the sack, smashing, pressing, tossing.
+Everyone can head any way. The title art only has them from the front, so `tools/puppets/backs.py` paints each head
+and back from behind, in the same style (`art/models/back_<name>.webp`); with the front, and both mirrored, that
+covers every direction. The flat pieces have a depth, so a body turns in the round: the head looks first, the feet
+take small steps, the shoulders swing against the hips, and the sack bounces. Feet step along the tiles, toward the
+camera or away from it, and a leg looks longer or shorter as it does.
 
-Each one also moves in character (`STYLE`, `manner` and `pastime` in `pose.ts`): the watchman plods behind his torch,
-the sleepy one shuffles and nods, the captain waits with his hands behind his back, the robot walks stiffly, the
-dog walks nose down and sits; Luna sways, Sammy hunches, Professor Paws takes short steps and NightClaw takes long
-ones. Guards start when alarmed, look one way and then the other while searching, and point when they catch Leo. Characters are darker in shadow. Loot with a picture shows it in its case or on its plinth, hops
-into Leo's bag when taken, and appears in the fence's ledger and the report. A device that can't open a second
-3D canvas falls back to the drawn frames (`art/sprites/chars/`).
+- **Leo** has his loot sack, monocle, mask and tails. **Luna, Mittens, Sammy and Professor Paws** are the crew from
+  the title. **NightClaw** is in his blue cape and silver mask.
+- **Guards:** the watchman is a bulldog in navy; the sleepy one shuts his eyes and nods; the captain wears dark red;
+  the sniffer is a dog in a harness; the Robo-Guard is brass with a top hat.
+
+Moves blend into each other: breathing, walking, running (Leo's dashes, searching guards, rivals), creeping when Leo
+heads into the dark, crawling in the vents, stretching out in a Pounce, climbing to the rafters, ducking into a crate,
+leaning in to work a lock, and a paw up when he's caught. Switched-off robots hang their heads. Characters are darker
+in shadow. Loot with a picture shows it in its case or on its plinth, hops into Leo's bag when taken, and appears in
+the fence's ledger and the report.
+
+**The opening and the story scenes** are the same paintings with a camera moving over them (`src/ui/intro.ts`, and
+`narratorScene` in `src/ui/pages/story.ts`). The narrator is the cat in the fedora and mustache; Slick Whiskers, the
+fence, is the raccoon.
 
 ### 12.1c Floors and walls
 
@@ -604,9 +600,8 @@ thirteen hours and a hand going backwards, a pendulum clock), all of different s
 the time. Night windows only go in outside walls.
 
 Every piece of loot shows a picture of itself in its case, on its plinth, in the loot tag, the ledger and the
-report: a painted one where there is one, otherwise a drawing chosen from its name (coins, a framed painting
-with a scene to suit, cut gems in the right color, pearls, crowns, pocket watches, scrolls, fossils,
-figurines in jade, gold or silver...). Paintings uploaded under the names in `art/LOOT_LIST.md` replace them.
+report: each one is modeled and rendered by `tools/plates/loot.py`. Pictures uploaded under the names in
+`art/LOOT_LIST.md` replace them.
 
 **Control boxes.** Every heist with cameras has a CCTV box (a little screen of camera feeds) that shuts them
 off and silences the alarm, and every heist with lasers, motion sensors or Robo-Guards has a power box (a breaker

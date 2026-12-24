@@ -14,7 +14,7 @@ import {
   type State,
   tileNow,
 } from '../core/game';
-import { lootPictureUrl } from '../render/characters';
+import { lootPictureUrl } from '../render/lootPictures';
 import { project } from '../render/iso';
 import { game } from './game';
 import { computed } from './preview';

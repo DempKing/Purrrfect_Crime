@@ -1,6 +1,6 @@
 // Furniture and fixtures: display cases, plinths, safes, desks, crates, ladders and the like.
 import { Graphics, Matrix } from 'pixi.js';
-import { lootPicture } from '../characters';
+import { lootPicture } from '../lootPictures';
 import { project } from '../iso';
 import { lootAt } from '../../core/game';
 import { exhibitAt, tileHash } from '../../core/exhibits';
@@ -82,63 +82,31 @@ export function standingFlat(
   g.texture(tex, tint, sp.x - w / 2, sp.y - h + w * 0.12, w, h);
   g.setFillStyle({ color: 0xffffff, alpha: 1 });
 }
-/** A theater seat: a velvet cushion, a back behind it, and gold arms. */
-export function seat(view: HeistView, g: Graphics, x: number, y: number): void {
-  const tint = tintColor(view, x, y);
-  const [top, a, b, gold] = [0xd8465c, 0xa82b43, 0x74203a, 0xd9a94a].map((c) => shade(c, tint));
-  // The back is on the far side whichever way the camera looks, so the cushion always shows.
-  const s = Math.cos(view.proj.angle) + Math.sin(view.proj.angle);
-  const back = s > 0 ? y + 0.14 : y + 0.7;
-  const drawBack = () => prism(view, g, x + 0.08, back, x + 0.92, back + 0.16, 26, top, a, b, 1);
-  drawBack();
-  prism(view, g, x + 0.14, y + 0.26, x + 0.86, y + 0.76, 13, top, a, b, 1);
-  for (const side of [0.05, 0.87])
-    prism(view, g, x + side, y + 0.24, x + side + 0.08, y + 0.78, 18, gold, a, b, 1);
+/** A soft shadow on the floor under a piece of furniture. */
+function footShadow(view: HeistView, g: Graphics, x: number, y: number, r: number): void {
+  const foot = project(view.proj, x + 0.5, y + 0.5);
+  g.ellipse(foot.x, foot.y + 2, r, r / 2).fill({ color: 0x03041a, alpha: 0.3 });
 }
-/** A slot machine: a lacquered cabinet with a lit screen, spinning reels and a blinking crown. */
+/** A velvet theater seat, facing the stage (or the dome). */
+export function seat(view: HeistView, g: Graphics, level: Level, x: number, y: number): void {
+  // The opera's stage is up the map; anywhere else the seats look at the middle of the room.
+  const [dx, dy] =
+    level.def.id === 'l4-opera-house'
+      ? [0, -1]
+      : [level.tiles[0].length / 2 - x - 0.5, level.tiles.length / 2 - y - 0.5];
+  footShadow(view, g, x, y, 34);
+  sprite(view, g, 'theater_seat', x + 0.5, y + 0.5, 0, Math.atan2(-dx, dy), 1, tintColor(view, x, y));
+}
+/** Slot machines, back to back, with a bulb blinking on top. */
 export function slotMachine(view: HeistView, g: Graphics, x: number, y: number): void {
-  const n = Math.floor(tileHash(x, y, 9) * 4);
-  const body = [0xb8263f, 0x7a35c8, 0x1f7f9c, 0xc77a1c][n];
-  prism(
-    view,
-    g,
-    x + 0.1,
-    y + 0.1,
-    x + 0.9,
-    y + 0.9,
-    27,
-    mix(body, 0xffffff, 0.12),
-    body,
-    mix(body, 0x120a30, 0.45),
-    1,
-  );
-  const c = Math.cos(view.proj.angle);
-  const sn = Math.sin(view.proj.angle);
-  for (const f of NEIGHBORS) {
-    if (c * f.x - sn * f.y + (sn * f.x + c * f.y) <= 0.3) continue;
-    // Each face that shows has a screen, drawn in the face's own coordinates.
-    let [tx, ty] = [-f.y, f.x];
-    const bx = x + 0.5 + f.x * 0.4;
-    const by = y + 0.5 + f.y * 0.4;
-    const o = project(view.proj, bx, by, 14);
-    if (project(view.proj, bx + tx, by + ty).x < project(view.proj, bx, by).x) [tx, ty] = [-tx, -ty];
-    const along = project(view.proj, bx + tx, by + ty, 14);
-    g.save();
-    g.setTransform(new Matrix((along.x - o.x) / 58.8, (along.y - o.y) / 58.8, 0, 1, o.x, o.y));
-    g.roundRect(-17, -10, 34, 14, 2).fill({ color: 0xfff2c8 }).stroke({ width: 1.5, color: 0xffc93c });
-    for (let i = 0; i < 3; i++) {
-      const reel = Math.floor(view.time * (1.2 + i * 0.4) + tileHash(x, y, i) * 9) % 3;
-      g.roundRect(-14.5 + i * 10, -8, 9, 10, 1).fill({ color: 0xffffff });
-      g.circle(-10 + i * 10, -3, 3).fill({ color: [0xe0314b, 0x2f9e58, 0xf0a020][reel] });
-    }
-    g.rect(-17, 7, 34, 2).fill({ color: 0xffc93c, alpha: 0.9 });
-    g.restore();
-    g.beginPath();
-  }
-  const top = project(view.proj, x + 0.5, y + 0.5, 28);
-  const on = Math.sin(view.time * 6 + n * 2 + x) > 0;
-  glow(g, top.x, top.y, 20, 12, on ? 0xffd76a : 0xff5fa8, 0.6);
-  g.ellipse(top.x, top.y, 5, 3).fill({ color: on ? 0xfff3b8 : 0xff9fd0 });
+  const n = Math.floor(tileHash(x, y, 9) * 3);
+  footShadow(view, g, x, y, 40);
+  // Lit from inside, so the dark only takes some of their color.
+  const tint = mix(tintColor(view, x, y), 0xffffff, 0.45);
+  sprite(view, g, (['slot_red', 'slot_green', 'slot_blue'] as const)[n], x + 0.5, y + 0.5, 0, 0, 1, tint);
+  const top = project(view.proj, x + 0.5, y + 0.5, 42);
+  const on = Math.sin(view.time * 3 + n * 2 + x) > 0;
+  glow(g, top.x, top.y, 18, 11, 0xffc46a, on ? 0.6 : 0.2);
 }
 /** A glass display case with its loot (or empty / smashed). */
 export function displayCase(
@@ -173,10 +141,10 @@ export function displayCase(
   if (!taken && li >= 0) glow(g, foot.x, foot.y - 26, 30, 20, 0xffe6a8, 0.4);
   const pic = li >= 0 ? lootPicture(lootName(view, li)) : undefined;
   if (!taken && pic) {
-    const sp = project(view.proj, x + 0.5, y + 0.5, 34 + Math.sin(view.time * 1.6 + x) * 1.5);
+    const sp = project(view.proj, x + 0.5, y + 0.5, 32);
     const k = 30 / Math.max(pic.w, pic.h);
     g.setFillStyle({ color: 0xffffff, alpha: 1 });
-    g.texture(pic.tex, pic.tint, sp.x - (pic.w * k) / 2, sp.y - (pic.h * k) / 2, pic.w * k, pic.h * k);
+    g.texture(pic.tex, 0xffffff, sp.x - (pic.w * k) / 2, sp.y - (pic.h * k) / 2, pic.w * k, pic.h * k);
   } else if (!taken && li >= 0) {
     const sp = project(view.proj, x + 0.5, y + 0.5, 32);
     const col = LOOT_COLORS[li % LOOT_COLORS.length];
@@ -236,13 +204,13 @@ export function plinth(
   const pic = hasGem ? lootPicture(lootName(view, lootAt(view.lvl!, x, y))) : undefined;
   if (pic) {
     const k = 40 / Math.max(pic.w, pic.h);
-    const y0 = sp.y - (pic.h * k) / 2 - 6 + Math.sin(view.time * 1.4) * 2;
+    const y0 = sp.y - (pic.h * k) / 2 - 5;
     g.circle(sp.x, y0 + (pic.h * k) / 2, 26).fill({
       color: 0xfff3c4,
       alpha: 0.14 + Math.sin(view.time * 2) * 0.04,
     });
     g.setFillStyle({ color: 0xffffff, alpha: 1 });
-    g.texture(pic.tex, pic.tint, sp.x - (pic.w * k) / 2, y0, pic.w * k, pic.h * k);
+    g.texture(pic.tex, 0xffffff, sp.x - (pic.w * k) / 2, y0, pic.w * k, pic.h * k);
   } else if (hasGem) {
     const hue = [0x9fe8ff, 0xff9ff3, 0xb6ffb0, 0xffe39f][Math.floor(view.time * 2) % 4];
     g.circle(sp.x, sp.y, 20).fill({ color: hue, alpha: 0.2 });
@@ -421,18 +389,10 @@ export function safe(
     g.circle(q.x, q.y, 2).fill({ color: 0x2a2f3a });
   }
 }
-/** A kennel with a sleeping guard dog's nose poking out. */
+/** A kennel with a sleeping guard dog's nose in the door. */
 export function kennel(view: HeistView, g: Graphics, x: number, y: number): void {
-  prism(view, g, x + 0.15, y + 0.15, x + 0.85, y + 0.85, 26, 0x9c4a2a, 0x7a3a20, 0x5e2c18, 1);
-  const roof = project(view.proj, x + 0.5, y + 0.5, 40);
-  const l = project(view.proj, x + 0.12, y + 0.5, 26);
-  const r = project(view.proj, x + 0.88, y + 0.5, 26);
-  g.poly([l.x, l.y, roof.x, roof.y, r.x, r.y])
-    .fill({ color: 0x5a2a1a })
-    .stroke({ width: 1, color: 0x1a1d2c });
-  const nose = project(view.proj, x + 0.5, y + 0.9, 6);
-  g.circle(nose.x, nose.y, 3.5).fill({ color: 0xc8a06a });
-  g.circle(nose.x, nose.y - 1, 1.5).fill({ color: 0x1b1b22 });
+  footShadow(view, g, x, y, 40);
+  sprite(view, g, 'kennel', x + 0.5, y + 0.5, 0, 0, 1, tintColor(view, x, y));
   const z = project(view.proj, x + 0.7, y + 0.3, 48 + Math.sin(view.time * 2 + x) * 3);
   g.moveTo(z.x - 3, z.y - 3)
     .lineTo(z.x + 3, z.y - 3)

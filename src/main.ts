@@ -9,8 +9,8 @@ import { bindGamepad } from './app/gamepadWiring';
 import { bindButtons, bindKeyboard, bindPointer } from './app/input';
 import { tick } from './app/loop';
 import { installTestHook } from './app/testHook';
-import { loadCharacters } from './render/characters';
-import { buildModels } from './render/models/stage';
+import { loadLoot } from './render/lootPictures';
+import { loadPuppets } from './render/puppet';
 import { loadFlats } from './render/flats';
 import { loadProps } from './render/props';
 import { loadSurfaces } from './render/surfaces';
@@ -29,14 +29,14 @@ async function boot(): Promise<void> {
     autoDensity: true,
   });
   screens.setScreenSound((n) => sound.play(n));
-  game.artReady = Promise.all([loadProps(), loadCharacters(), loadSurfaces(), loadFlats()]).then(
+  game.artReady = Promise.all([loadProps(), loadLoot(), loadPuppets(), loadSurfaces(), loadFlats()]).then(
     () => {
       game.artLoaded = true;
-      buildModels();
     },
     (e) => console.error('Sprites failed to load', e),
   );
   $('stage').style.setProperty('--city', `url(${CITY_PICTURE})`);
+  view.renderer = app.renderer;
   $('stage').appendChild(app.canvas);
   world.addChild(view.root);
   app.stage.addChild(world);

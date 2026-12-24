@@ -1,7 +1,7 @@
 // After a heist: the calling card, the morning paper and the heist report.
 import { MASTHEAD, type Paper } from '../../meta/newspaper';
 import { type LootCategory, the } from '../../core/level';
-import { lootPictureUrl } from '../../render/characters';
+import { lootPictureUrl } from '../../render/lootPictures';
 import { fenceRate, type HeistReport, playerLevel, type Profile, xpForLevel } from '../../meta/profile';
 import { rivalRooftop, rooftopPicture } from '../pictures';
 import { RIVALS } from '../../core/game';

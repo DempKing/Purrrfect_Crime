@@ -11,13 +11,12 @@ import {
   roboOff,
   type State,
   tileNow,
-  inventoryUsed,
 } from '../../core/game';
 import { tileHash } from '../../core/exhibits';
 import { project } from '../iso';
 import { flat, PILLAR_FLATS } from '../flats';
 import { prop } from '../props';
-import { lootPicture } from '../characters';
+import { lootPicture } from '../lootPictures';
 import type { HeistView } from '../view';
 import type { Actor, Drawable, Frame } from './types';
 import { LOOT_COLORS, RAFTER_Z, STUB_H, WALL_H } from './style';
@@ -170,7 +169,7 @@ function fixtureItem(
     const open = s.smashed.includes(k) || (li >= 0 && lootGone(s, li));
     add((g) => safe(view, g, level, x, y, open, s.picks[k] ?? 0, s.perks.safeCracks));
   } else if (t === 'seat')
-    add((g) => (level.def.id === 'l21-casino' ? slotMachine(view, g, x, y) : seat(view, g, x, y)));
+    add((g) => (level.def.id === 'l21-casino' ? slotMachine(view, g, x, y) : seat(view, g, level, x, y)));
   else if (t === 'ladder') add((g) => ladder(view, g, x, y), d + 0.2);
   else if (t === 'wire') add((g) => wire(view, g, level, x, y));
   else if (t === 'glass') add((g) => glass(view, g, level, x, y));
@@ -229,7 +228,7 @@ export function droppedLoot(view: HeistView, fr: Frame, level: Level, s: State):
         if (pic) {
           const k = 22 / Math.max(pic.w, pic.h);
           g.setFillStyle({ color: 0xffffff, alpha: 1 });
-          g.texture(pic.tex, pic.tint, c.x - (pic.w * k) / 2, c.y - pic.h * k + 4, pic.w * k, pic.h * k);
+          g.texture(pic.tex, 0xffffff, c.x - (pic.w * k) / 2, c.y - pic.h * k + 4, pic.w * k, pic.h * k);
         } else
           g.poly([c.x, c.y - 9, c.x + 6, c.y - 2, c.x, c.y + 3, c.x - 6, c.y - 2])
             .fill({ color: LOOT_COLORS[dr.li % LOOT_COLORS.length] })
@@ -278,7 +277,6 @@ export function characterItems(
         drawLeo(view, g, leo, {
           inVent: fr.inVent,
           lift: view.leoLift,
-          load: inventoryUsed(level, s) / Math.max(1, s.perks.spaces),
           mood: s.status === 'caught' ? 'caught' : s.status === 'escaped' ? 'won' : '',
         });
         leo.gait = gait;

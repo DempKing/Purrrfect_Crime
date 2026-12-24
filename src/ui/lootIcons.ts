@@ -427,6 +427,7 @@ export function lootIconUrl(name: string, category?: LootCategory): string {
 export function lootSlug(name: string): string {
   return name
     .toLowerCase()
+    .replace(/ \(no\. \d+\)$/, '') // the second of a kind in one heist looks like the first
     .replace(/[’']/g, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');

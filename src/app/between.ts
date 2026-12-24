@@ -14,9 +14,11 @@ import {
 } from '../meta/profile';
 import * as screens from '../ui/screens';
 import { type LevelDef, parseLevel } from '../core/level';
+import { loadPuppets } from '../render/puppet';
 import { loadProps } from '../render/props';
-import { loadCharacters, loadLootIcons } from '../render/characters';
-import { playIntro } from '../ui/intro';
+import { loadLoot, loadLootIcons } from '../render/lootPictures';
+import { loadIntro, playIntro } from '../ui/intro';
+import { STORY } from '../ui/pictures';
 import { type Playing, playCozyRoom, playNewsTheme, playTvOff } from '../introSounds';
 import { loadSurfaces } from '../render/surfaces';
 import { loadFlats } from '../render/flats';
@@ -62,7 +64,6 @@ export function goOn(): void {
 }
 /** The ending: NightClaw's farewell, credits, then the morning paper. */
 export function ending(r: ReturnType<typeof completeHeist>): void {
-  const nc = { name: 'NightClaw', portrait: screens.nightclawFace() };
   screens.narratorScene(
     [
       '“Tap, tap.” He doesn’t jump. He turns around slowly, and for a long moment he just looks at you.',
@@ -76,7 +77,18 @@ export function ending(r: ReturnType<typeof completeHeist>): void {
       screens.legendaryCard(() =>
         screens.credits(() => screens.newspaper(r.paper, true, () => showReport(r))),
       ),
-    nc,
+    {
+      who: 'nightclaw',
+      picture: STORY.city,
+      focus: [
+        [70, 40],
+        [60, 45],
+        [50, 45],
+        [45, 40],
+        [40, 30],
+      ],
+      framed: STORY.nightclaw,
+    },
   );
 }
 /** Tutorial: the narrator buys the first loot. */
@@ -95,6 +107,16 @@ function narratorPays(): void {
       persist();
       cityMap();
     },
+    {
+      picture: STORY.city,
+      focus: [
+        [40, 40],
+        [50, 45],
+        [60, 45],
+        [70, 40],
+      ],
+      framed: STORY.narrator,
+    },
   );
 }
 /** The city map, where the lair is bought. */
@@ -111,6 +133,14 @@ function cityMap(): void {
       ],
       'Enter the lair',
       () => showLair(),
+      {
+        picture: STORY.attic,
+        focus: [
+          [55, 45],
+          [30, 50],
+          [55, 35],
+        ],
+      },
     );
   });
 }
@@ -120,10 +150,18 @@ function levelPhoto(def: LevelDef): Promise<string> {
   const cached = photos.get(def.id);
   if (cached) return cached;
   const shot = (async () => {
-    await Promise.all([loadProps(), loadCharacters(), loadSurfaces(), loadFlats(), loadLootIcons(def.loot)]);
+    await Promise.all([
+      loadProps(),
+      loadLoot(),
+      loadPuppets(),
+      loadSurfaces(),
+      loadFlats(),
+      loadLootIcons(def.loot),
+    ]);
     const lv = parseLevel(def);
     const st = newHeist(lv, perksFor(game.profile), null);
     const v = new HeistView();
+    v.renderer = app.renderer;
     let best = 0;
     for (let k = 0; k < 4; k++)
       if (
@@ -248,6 +286,7 @@ export function quit(): void {
 export function showTitle(): void {
   leaveHeist();
   sound.setScene('title');
+  loadIntro();
   screens.titleScreen(loadSlots(storage()), {
     lastSlot: lastSlot(storage()),
     onPlay: (i) => {

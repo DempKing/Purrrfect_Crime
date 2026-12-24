@@ -6,7 +6,7 @@ import { CORNER_GALLERY } from '../levels/tutorial';
 import { DISTRICTS } from '../levels';
 import { completeHeist, rivalFor } from '../meta/profile';
 import * as screens from '../ui/screens';
-import { loadLootIcons } from '../render/characters';
+import { loadLootIcons } from '../render/lootPictures';
 import { closeLootMenu, toggleBag } from './loot';
 import { game } from './game';
 import { banner, caught, hide, say, updateHud } from './hud';

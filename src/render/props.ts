@@ -1,4 +1,4 @@
-// Sprites baked from the 3D models (tools/bake.mjs): 8 frames each, one per 45 degrees of camera turn.
+// Sprites baked from the 3D models (tools/bake.mjs) or modeled here (tools/plates/props.py): 8 frames each, one per 45 degrees of camera turn.
 // Until they load, plain shapes are drawn instead.
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import type { FlatName } from './flats';
@@ -24,6 +24,11 @@ import vintage_grandfather_clock_01 from '../../art/sprites/vintage_grandfather_
 import wooden_crate_01 from '../../art/sprites/wooden_crate_01.webp';
 import wooden_crate_02 from '../../art/sprites/wooden_crate_02.webp';
 import wooden_military_crate from '../../art/sprites/wooden_military_crate.webp';
+import slot_red from '../../art/sprites/slot_red.webp';
+import slot_green from '../../art/sprites/slot_green.webp';
+import slot_blue from '../../art/sprites/slot_blue.webp';
+import theater_seat from '../../art/sprites/theater_seat.webp';
+import kennel from '../../art/sprites/kennel.webp';
 
 /** Sprite files for each 3D prop. */
 const FILES = {
@@ -48,6 +53,11 @@ const FILES = {
   wooden_crate_01,
   wooden_crate_02,
   wooden_military_crate,
+  slot_red,
+  slot_green,
+  slot_blue,
+  theater_seat,
+  kennel,
 };
 export type PropName = keyof typeof FILES;
 

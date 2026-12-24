@@ -571,6 +571,12 @@ h2.section {
   flex: none;
   display: block;
 }
+.narrator-face .portrait {
+  display: block;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
 .narrator-face .portrait,
 .portrait-frame {
   border: 2.5px solid var(--ink);
@@ -1062,8 +1068,8 @@ body.meta #alarm {
   transform: rotate(-3deg);
   flex: none;
 }
-.polaroid svg {
-  width: 150px;
+.polaroid img {
+  width: 190px;
   display: block;
 }
 .polaroid figcaption {
@@ -1307,10 +1313,6 @@ h2.section.district {
   border: 2px solid var(--ink);
   padding: 8px 8px 0;
   position: relative;
-}
-.mugshot svg {
-  display: block;
-  width: 100%;
 }
 .mug-board {
   display: block;
@@ -2467,10 +2469,6 @@ h2.section.district {
   border: var(--outline);
   border-radius: 8px;
   overflow: hidden;
-}
-.mugshot img {
-  filter: none;
-  mix-blend-mode: normal;
 }
 .mug-board {
   font: 400 0.85em/1.6 var(--display);
@@ -3631,9 +3629,10 @@ table.stash .hand {
   margin-bottom: -6px;
   animation: bob 3s ease-in-out infinite;
 }
-.fence-guy svg {
+.fence-guy img {
   display: block;
   width: 100%;
+  border-radius: 14px 14px 0 0;
 }
 @keyframes bob {
   50% {
@@ -4158,8 +4157,8 @@ body.reduce-motion .credits.rolling .roll {
   .slot {
     width: 100%;
   }
-  .polaroid svg {
-    width: 96px;
+  .polaroid img {
+    width: 120px;
   }
   .lair-id .badge.legend {
     left: auto;
@@ -4354,8 +4353,6 @@ body.reduce-motion .credits.rolling .roll {
   height: 100%;
   object-fit: cover;
   object-position: 50% 12%;
-  filter: grayscale(1) contrast(1.12) brightness(1.05);
-  mix-blend-mode: multiply;
 }
 .rival-mug {
   float: left;
@@ -4607,32 +4604,11 @@ body.pad :focus {
 .intro-caption:empty {
   visibility: hidden;
 }
-/* NightClaw's calling card, as the TV shows it. */
-.intro-tv {
-  position: absolute;
-  top: 9%;
-  right: 4%;
-  width: 22%;
-  padding: 0.8cqw;
-  display: grid;
-  gap: 0.5cqw;
-  background: rgba(10, 16, 48, 0.85);
-  border: 2px solid #6f97ff;
-  box-shadow: 0 0 3cqw rgba(80, 130, 255, 0.6);
-  animation: intro-pop 0.4s ease-out;
-}
-.intro-tv span {
-  font: 800 max(10px, 1.2cqw) var(--type);
-  color: #cfdaff;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.intro-tv svg {
-  width: 100%;
-}
 /* The owner's goodnight. */
 .intro-bubble {
   position: absolute;
+  left: 78%;
+  top: 34%;
   transform: translate(-50%, -100%);
   padding: 0.5em 0.9em;
   font: max(14px, 2cqw) var(--hand);
@@ -4650,12 +4626,6 @@ body.pad :focus {
   border: 0.4em solid transparent;
   border-top: 0.6em solid #fffaf0;
   transform: translateX(-50%);
-}
-@keyframes intro-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.85);
-  }
 }
 @keyframes intro-pop-bubble {
   from {

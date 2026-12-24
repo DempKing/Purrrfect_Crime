@@ -41,11 +41,21 @@ camera at eight turns, with an ink outline, into a sprite strip in `art/sprites/
 Per-model settings (size, wall or floor, which way is the front) are in `tools/bake/catalog.json`; the
 props the game uses, and which district gets what, are listed in `src/render/props.ts`.
 
-Drawn characters (`anim_<name>_idle|a|b.webp`: standing, and the two halves of a stride, facing left) and
-loot pictures (`loot_*.webp`) are prepared by `node tools/prep-art.mjs`: trimmed, scaled,
-with each frame's feet marked, into `art/sprites/chars/` and `art/sprites/loot/`. Which loot gets which
-picture is in `src/render/characters.ts`. Floor and wall textures go to `art/sprites/tex/` at 256 × 256; which
-heist uses which is in `src/render/surfaces.ts`.
+The characters are paintings in the style of the title art (`keyart.webp`). Their side views
+(`anim_<name>_a.webp`, facing left) are cut into pieces that move by `python3 tools/puppets/make.py [name ...]`
+(it needs `pip install opencv-python-headless pillow`), into `art/sprites/puppets/`. The joints and outlines
+are in `tools/puppets/rigs.py`; after changing a painting, check them there.
+Their backs (`back_<name>.webp`) are painted by `python3 tools/puppets/backs.py [name ...]` (it needs `skia-python`);
+to replace one with your own, draw the head and body only, over the side view, and run `make.py` again.
+
+`node tools/prep-art.mjs` prepares the rest: loot pictures (`loot_*.webp`) into `art/sprites/loot/`, floor and
+wall textures into `art/sprites/tex/` at 256 × 256 (which heist uses which is in `src/render/surfaces.ts`), and
+the paintings for the menus and the story into `art/sprites/pics/`. `node tools/prep-art.mjs pics` does only
+the paintings.
+
+`tools/plates/loot.py` and `tools/plates/props.py` (Blender, `pip install bpy`) model the loot and a few props
+(slot machines, theater seats, kennels) and render them. `python3 tools/puppets/canvases.py` then paints the
+cast into the framed pictures among the loot, from their own paintings.
 
 Every piece of loot without a painted picture gets a simple drawing made from its name (`src/ui/lootIcons.ts`).
 To replace one, upload a picture named as [LOOT_LIST.md](LOOT_LIST.md) says (`loot_<name>.webp` or `.png`).

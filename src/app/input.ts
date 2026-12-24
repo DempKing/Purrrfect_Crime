@@ -69,7 +69,7 @@ export function bindButtons(): void {
   $('quit').addEventListener('click', quit);
   $('quit2').addEventListener('click', quit);
   ($('hud-face') as HTMLImageElement).src = portrait('leo');
-  $('narrator-face').innerHTML = screens.NARRATOR_SVG;
+  $('narrator-face').innerHTML = screens.face('narrator');
   $('narrator-ok').addEventListener('click', () => {
     if (!game.tutorial) return;
     game.tutorial.step++;

@@ -1,5 +1,4 @@
 // The lair: heists, Leo's skills, the black market, rooms and old papers.
-import { mountLeo } from '../leo3d';
 import { type LevelDef, the } from '../../core/level';
 import {
   type Attribute,
@@ -29,11 +28,11 @@ import {
 import { challengeProgress, hasLetter, LETTERS } from '../../meta/letters';
 import { allLoot } from '../../core/exhibits';
 import { RIVALS } from '../../core/game';
-import { hideoutPicture, landmark, portrait } from '../pictures';
+import { hideoutPicture, landmark, portrait, STORY } from '../pictures';
 import { ACHIEVEMENTS } from '../../meta/achievements';
-import { lootPictureUrl } from '../../render/characters';
+import { lootPictureUrl } from '../../render/lootPictures';
 import { MASTHEAD } from '../../meta/newspaper';
-import { CATEGORY_NAMES, catnip, esc, FENCE_SVG, money, on, sfx, show, tilt } from './common';
+import { CATEGORY_NAMES, catnip, esc, money, on, sfx, show, tilt } from './common';
 import { SEAL_SVG } from './letters';
 
 // The lair
@@ -141,7 +140,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     .join('');
   const leo = `
     <div class="dossier-head">
-      <div class="mugshot leo-3d"><canvas id="leo-3d" width="420" height="500" role="img" aria-label="Leo Tuxedo, in 3D. Drag to turn him."></canvas><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot" hidden><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
+      <div class="mugshot"><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot"><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
       <dl class="typed facts-sheet">
         <dt>Subject</dt><dd>Leo Tuxedo</dd>
         <dt>Known as</dt><dd>${p.legendary ? 'Legendary' : 'The tuxedo cat'}</dd>
@@ -187,11 +186,11 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     : `Psst. ${CATEGORY_NAMES[wanted]} are moving this week: I’ll go ${Math.round(DEMAND_BONUS * 100)}% over.${office} Everything else, one Catnip per ten bucks, less my ${100 - Math.round(fenceRate(lvl) * 100)}%.`;
   const market = `
     <div class="booth">
-      <div class="alley" aria-hidden="true"><div class="bulb"><i></i></div><div class="sign">PAWN<span>·</span>NO QUESTIONS</div></div>
+      <div class="alley" aria-hidden="true" style="--night:url(${STORY.city})"><div class="bulb"><i></i></div><div class="sign">PAWN<span>·</span>NO QUESTIONS</div></div>
       <div class="stall">
         <div class="awning" aria-hidden="true"></div>
         <div class="fence-row">
-          <div class="fence-guy">${FENCE_SVG}</div>
+          <div class="fence-guy"><img src="${portrait('fence')}" alt=""></div>
           <div class="speech"><b>Slick Whiskers, the fence</b>${line}</div>
         </div>
         <div class="counter">
@@ -230,7 +229,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     : '';
   const lairTab = `
     <div class="blueprint-head">
-      <figure class="polaroid" aria-hidden="true">${lairSvg(lairCondition(p), p.rooms.mailbox > 0)}<figcaption>Home sweet hideout</figcaption></figure>
+      <figure class="polaroid" aria-hidden="true"><img src="${hideoutPicture(lairCondition(p))}" alt=""><figcaption>Home sweet hideout</figcaption></figure>
       <p class="blueprint-title">Plans for the lair <span>every upgrade fixes the building up a little more</span></p>
     </div>
     <div class="ups">${rooms}</div>
@@ -309,28 +308,4 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
   on(el, '[data-letter]', (e) => cb.onLetter(Number((e.currentTarget as HTMLElement).dataset.letter)));
   on(el, '#lair-quit', cb.onQuit);
   on(el, '#lair-settings', cb.onSettings);
-  const canvas = el.querySelector<HTMLCanvasElement>('#leo-3d');
-  if (canvas && !mountLeo(canvas, 0.6, document.body.classList.contains('reduce-motion'))) {
-    // No 3D here: show his portrait.
-    canvas.hidden = true;
-    el.querySelector<HTMLImageElement>('.leo-3d img')!.hidden = false;
-  }
-}
-/** The lair picture, which looks better as rooms are built. */
-function lairSvg(condition: number, mailbox: boolean): string {
-  const c = condition;
-  const wall = c > 0.5 ? '#5b5170' : '#4a3f4f';
-  const window = (x: number, lit: boolean, boarded: boolean) =>
-    `<rect x="${x}" y="38" width="16" height="14" fill="${lit ? '#f2c46b' : '#2a2230'}" opacity="${lit ? 0.9 : 1}"/>` +
-    (boarded
-      ? `<path d="M${x - 1} 40 L${x + 17} 50 M${x - 1} 48 L${x + 17} 42" stroke="#8a6a45" stroke-width="3"/>`
-      : '');
-  return `<svg viewBox="0 0 120 90">
-  <rect x="0" y="0" width="120" height="90" fill="#141a2e"/><circle cx="100" cy="16" r="8" fill="#e9e3c9"/>
-  <rect x="18" y="26" width="84" height="60" fill="${wall}" stroke="#2a2230"/><path d="M14 28 L60 8 L106 28Z" fill="${c > 0.3 ? '#4a3a52' : '#3a2f3f'}"/>
-  ${window(28, c > 0.15, c < 0.15)}${window(76, true, false)}${c > 0.4 ? window(52, true, false).replace('y="38"', 'y="34"') : ''}
-  <rect x="52" y="60" width="16" height="26" fill="${c > 0.6 ? '#6b2a2a' : '#2a2230'}"/>
-  ${c > 0.75 ? '<text x="60" y="22" text-anchor="middle" font-size="8" fill="#ff5ad1" font-family="Trebuchet MS, sans-serif" style="filter:drop-shadow(0 0 2px #ff5ad1)">LEO’S</text>' : '<rect x="34" y="18" width="30" height="7" fill="#6b4b2a" transform="rotate(-6 49 21)"/>'}
-  ${mailbox ? '<rect x="76" y="70" width="8" height="8" fill="#a83232"/><rect x="79" y="78" width="2" height="8" fill="#555"/>' : ''}
-</svg>`;
 }

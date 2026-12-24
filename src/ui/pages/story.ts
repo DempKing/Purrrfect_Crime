@@ -1,7 +1,7 @@
 // Achievement telegrams, the narrator's scenes, the ending and the credits.
 import type { Achievement } from '../../meta/achievements';
 import { LEGEND_PICTURE } from '../pictures';
-import { esc, NARRATOR_SVG, on, show } from './common';
+import { esc, face, on, show } from './common';
 import { escToClose } from './title';
 
 /** A little card in the corner: an achievement unlocked. */
@@ -18,22 +18,37 @@ export function toast(a: Achievement): void {
 }
 // The narrator, between heists
 
+/** Where a scene of dialogue takes place, and who's speaking. */
+export interface Setting {
+  who?: 'narrator' | 'nightclaw';
+  picture?: string; // a painting that fills the window behind the words
+  /** The parts of the painting (percent) the view drifts from and to. */
+  focus?: [number, number][];
+  /** A painting shown whole, in a frame in front of the other one (for the small ones). */
+  framed?: string;
+}
 /** A scene of dialogue lines with a Next button; the last button runs `done`. */
-export function narratorScene(
-  lines: string[],
-  last: string,
-  done: () => void,
-  speaker = { name: 'The narrator', portrait: NARRATOR_SVG },
-): void {
+export function narratorScene(lines: string[], last: string, done: () => void, at: Setting = {}): void {
   let i = 0;
+  const who = at.who ?? 'narrator';
+  const focus = at.focus ?? [[50, 40]];
   const el = show(
-    `<div class="scene caption-box"><div class="speaker"><div class="portrait-frame">${speaker.portrait}</div><div><span class="speaker-name">${esc(speaker.name)}</span><p id="line"></p></div></div><div class="row-buttons"><button id="next" class="primary"></button></div></div>`,
-    'overlay',
+    `${at.picture ? `<div class="scene-picture" aria-hidden="true"><img src="${at.picture}" alt=""></div>` : ''}${at.framed ? `<img class="scene-framed" src="${at.framed}" alt="">` : ''}
+    <div class="scene caption-box"><div class="speaker"><div class="portrait-frame">${face(who)}</div><div><span class="speaker-name">${who === 'nightclaw' ? 'NightClaw' : 'The narrator'}</span><p id="line"></p></div></div><div class="row-buttons"><button id="next" class="primary"></button></div></div>`,
+    `overlay${at.picture ? ' staged' : ''}`,
   );
+  const picture = el.querySelector<HTMLElement>('.scene-picture img');
   const line = el.querySelector('#line')!;
   const next = el.querySelector<HTMLButtonElement>('#next')!;
   const render = () => {
     line.innerHTML = lines[i];
+    // The view drifts slowly over the painting, a little closer with every line.
+    if (picture) {
+      const [x, y] = focus[Math.min(i, focus.length - 1)];
+      picture.style.objectPosition = `${x}% ${y}%`;
+      picture.style.transformOrigin = `${x}% ${y}%`;
+      picture.style.transform = `scale(${1.04 + (i + 1) * 0.045})`;
+    }
     next.textContent = i === lines.length - 1 ? last : 'Next';
   };
   next.addEventListener('click', () => {

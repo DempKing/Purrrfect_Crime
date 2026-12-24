@@ -1,6 +1,6 @@
 // The illustrations used in the menus (art/models/, scaled by tools/prep-art.mjs).
-import { modelImage } from '../render/models/stage';
 import type { Ability, RivalId } from '../core/game';
+import type { GuardKind } from '../core/level';
 import win_leo_clock from '../../art/sprites/pics/win_leo_clock.webp';
 import win_leo_moon from '../../art/sprites/pics/win_leo_moon.webp';
 import win_leo_pearl from '../../art/sprites/pics/win_leo_pearl.webp';
@@ -10,6 +10,12 @@ import win_luna_moon from '../../art/sprites/pics/win_luna_moon.webp';
 import win_mittens_moon from '../../art/sprites/pics/win_mittens_moon.webp';
 import win_sammy_moon from '../../art/sprites/pics/win_sammy_moon.webp';
 import win_prof_moon from '../../art/sprites/pics/win_prof_moon.webp';
+import narrator from '../../art/sprites/pics/narrator.webp';
+import fence from '../../art/sprites/pics/fence.webp';
+import anim_guard_idle from '../../art/sprites/pics/anim_guard_idle.webp';
+import anim_dog_idle from '../../art/sprites/pics/anim_dog_idle.webp';
+import anim_robot_idle from '../../art/sprites/pics/anim_robot_idle.webp';
+import anim_nightclaw_idle from '../../art/sprites/pics/anim_nightclaw_idle.webp';
 import cat_leo from '../../art/sprites/pics/cat_leo.webp';
 import cat_luna from '../../art/sprites/pics/cat_luna.webp';
 import cat_mittens from '../../art/sprites/pics/cat_mittens.webp';
@@ -18,6 +24,12 @@ import cat_prof from '../../art/sprites/pics/cat_prof.webp';
 import keyart from '../../art/sprites/pics/keyart.webp';
 import legend_leo from '../../art/sprites/pics/legend_leo.webp';
 import boss_nightclaw from '../../art/sprites/pics/boss_nightclaw.webp';
+import city from '../../art/sprites/pics/city.webp';
+import vault_room from '../../art/sprites/pics/vault_room.webp';
+import card_mark from '../../art/sprites/pics/card_mark.webp';
+import card_catnap from '../../art/sprites/pics/card_catnap.webp';
+import card_strut from '../../art/sprites/pics/card_strut.webp';
+import story_letter from '../../art/sprites/pics/story_letter.webp';
 import story_tower from '../../art/sprites/pics/story_tower.webp';
 import lm_aquarium from '../../art/sprites/pics/lm_aquarium.webp';
 import lm_cafe from '../../art/sprites/pics/lm_cafe.webp';
@@ -70,22 +82,46 @@ export function rivalRooftop(id: RivalId): string {
   return RIVAL_ROOFTOP[id];
 }
 
-/** Painted portraits, for a device that can't draw the 3D ones. */
-const PAINTED: Record<RivalId | 'leo' | 'nightclaw', string> = {
+export type Face = RivalId | 'leo' | 'nightclaw' | 'narrator' | 'fence';
+const PORTRAITS: Record<Face, string> = {
   nightclaw: boss_nightclaw,
   leo: cat_leo,
   luna: cat_luna,
   mittens: cat_mittens,
   sammy: cat_sammy,
   paws: cat_prof,
+  narrator,
+  fence,
 };
-/** A portrait of Leo, a rival or NightClaw: the same face as in the heists. */
-export function portrait(who: RivalId | 'leo' | 'nightclaw'): string {
-  return modelImage(who === 'paws' ? 'prof' : who, 'face') ?? PAINTED[who];
+/** A painted portrait of any of the cast. */
+export function portrait(who: Face): string {
+  return PORTRAITS[who];
+}
+/** The planning board's mugshots, by the kind of guard. */
+const MUGSHOTS: Partial<Record<GuardKind, string>> = {
+  sniffer: anim_dog_idle,
+  robo: anim_robot_idle,
+  nightclaw: anim_nightclaw_idle,
+};
+export function mugshot(kind: GuardKind): string {
+  return MUGSHOTS[kind] ?? anim_guard_idle;
 }
 
 export const LEGEND_PICTURE = legend_leo;
 export const KEY_ART = keyart;
+/** The paintings the story is told with. */
+export const STORY = {
+  city,
+  vault: vault_room,
+  claws: card_mark,
+  nap: card_catnap,
+  bowtie: card_strut,
+  leo: cat_leo,
+  nightclaw: boss_nightclaw,
+  narrator,
+  attic: hideout_solo,
+  letter: story_letter,
+};
 /** The night city behind a heist. */
 export const CITY_PICTURE = story_tower;
 
