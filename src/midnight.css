@@ -1415,11 +1415,13 @@ h2.section.district {
   box-shadow: none;
 }
 .stamp.blue {
-  color: #9fc0ff;
+  color: #b9d0ff;
+  background: rgba(16, 26, 62, 0.92);
   border-color: rgba(130, 170, 255, 0.6);
 }
 .stamp.new {
   color: #8fe0c4;
+  background: rgba(8, 34, 36, 0.92);
   border-color: rgba(130, 220, 190, 0.55);
 }
 .stamp.big-stamp {
