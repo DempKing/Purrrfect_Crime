@@ -1,10 +1,9 @@
 // After a heist: the calling card, the morning paper and the heist report.
 import { MASTHEAD, type Paper } from '../../meta/newspaper';
 import { type LootCategory, the } from '../../core/level';
-import { lootPictureUrl } from '../../render/characters';
+import { lootPictureUrl } from '../../render/lootPictures';
 import { fenceRate, type HeistReport, playerLevel, type Profile, xpForLevel } from '../../meta/profile';
-import { playShot } from '../film';
-import { prizeShot, propFor } from '../scenes';
+import { rivalRooftop, rooftopPicture } from '../pictures';
 import { RIVALS } from '../../core/game';
 import { CARD_SVG, esc, money, on, sfx, show } from './common';
 
@@ -17,12 +16,18 @@ export function callingCard(done: () => void): void {
   );
   setTimeout(done, 1900);
 }
+/** The rooftop photo for the newspaper. */
+function photoSvg(centerpiece: boolean): string {
+  return centerpiece
+    ? `<svg viewBox="0 0 80 56"><rect width="80" height="56" fill="#cfc8b8"/><rect x="28" y="22" width="24" height="30" fill="#efe9da" stroke="#555"/><rect x="24" y="18" width="32" height="6" fill="#e2dccb" stroke="#555"/><rect x="33" y="11" width="14" height="8" fill="#fff" stroke="#222"/><circle cx="40" cy="15" r="2" fill="#a81b22"/></svg>`
+    : `<svg viewBox="0 0 80 56"><rect width="80" height="56" fill="#cfc8b8"/><rect x="20" y="30" width="40" height="22" fill="#8a7a66" stroke="#444"/><path d="M22 30 L22 12 L58 12 L58 30" fill="none" stroke="#666" stroke-dasharray="3 2"/><path d="M30 46 l4 -3 l2 4 M48 48 l3 -4 l3 3" stroke="#bcd" fill="none"/></svg>`;
+}
 /** The morning paper after a heist. */
 export function newspaper(paper: Paper, spin: boolean, done: () => void, button = 'Continue'): void {
   const photos = paper.photos
     .map(
       (p) =>
-        `<figure><img src="${lootPictureUrl(p.name)}" alt=""><figcaption><b>${esc(p.name)}</b> · est. ${money(p.value)}<br>${esc(p.caption)}</figcaption></figure>`,
+        `<figure>${photoSvg(p.centerpiece)}<figcaption><b>${esc(p.name)}</b> · est. ${money(p.value)}<br>${esc(p.caption)}</figcaption></figure>`,
     )
     .join('');
   const el = show(
@@ -48,9 +53,9 @@ function lootPic(name: string, category?: LootCategory): string {
 function reportPhoto(r: HeistReport): string {
   const prize = r.items.find((i) => i.centerpiece);
   if (r.rival && !r.rival.won)
-    return `<figure class="report-photo"><canvas aria-hidden="true"></canvas><figcaption>${esc(RIVALS[r.rival.id].name)}, with the prize. Next time.</figcaption></figure>`;
+    return `<figure class="report-photo"><img src="${rivalRooftop(r.rival.id)}" alt=""><figcaption>${esc(RIVALS[r.rival.id].name)}, with the prize. Next time.</figcaption></figure>`;
   if (!prize) return '';
-  return `<figure class="report-photo"><canvas aria-hidden="true"></canvas><figcaption>Leo and ${the(esc(prize.name))}, on the rooftop</figcaption></figure>`;
+  return `<figure class="report-photo"><img src="${rooftopPicture(prize.name)}" alt=""><figcaption>Leo and ${the(esc(prize.name))}, on the rooftop</figcaption></figure>`;
 }
 /** Sounds for the screens; main.ts plugs the game's sound in. */
 
@@ -86,13 +91,6 @@ export function heistReport(r: HeistReport, p: Profile, done: () => void): void 
     </div>`,
     'overlay',
   );
-  const photo = el.querySelector<HTMLCanvasElement>('.report-photo canvas');
-  if (photo) {
-    const prize = r.items.find((i) => i.centerpiece);
-    const thief = r.rival && !r.rival.won ? r.rival.id : 'leo';
-    const shot = prizeShot(thief, prize ? propFor(prize.name, prize.category) : 'necklace');
-    playShot(photo, () => shot);
-  }
   const q = <T extends HTMLElement>(sel: string) => el.querySelector(sel) as T;
   const fill = q<HTMLElement>('#xp-fill');
   const into = q<HTMLElement>('#xp-into');

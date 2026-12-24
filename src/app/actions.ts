@@ -18,7 +18,7 @@ import { say, updateHud } from './hud';
 import { confirmLeave, floatText, leavingWithoutTap, shake } from './moves';
 import { anim, settings, sfx } from './common';
 import { LOCK_FEEL, type LockKind, playLockpick } from '../ui/lockpick';
-import type { Job } from '../render/models/pose';
+import type { Job } from '../render/draw/types';
 import { leo, play } from './actors';
 import { afterLeoActs } from './notices';
 

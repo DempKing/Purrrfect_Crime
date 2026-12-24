@@ -3,7 +3,6 @@ import type { Graphics } from 'pixi.js';
 import type { Point } from '../../core/level';
 import type { Notice } from '../../core/game';
 import type { Projector } from '../iso';
-import type { Job } from '../models/pose';
 
 /** What the game wants highlighted on the map this frame. */
 export interface Overlay {
@@ -20,6 +19,9 @@ export interface Overlay {
   risky: Map<string, { kind: 'caught' | 'alarm' | 'seen'; why: string } | null>; // danger marks
   alerts: Notice[]; // who noticed what, shown for a few seconds
 }
+
+/** Kinds of work with the paws: a lock, taking something, breaking glass, a switch, a throw. */
+export type Job = 'pick' | 'grab' | 'smash' | 'press' | 'toss';
 
 /** How a character is moving; picks their animation. */
 export type Gait = 'walk' | 'run' | 'sneak' | 'crawl' | 'leap' | 'climb';

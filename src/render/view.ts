@@ -1,6 +1,6 @@
 // Draws a heist each frame, in stages: the floor, marks on the floor, everything standing (sorted by depth so
 // nearer things cover farther ones), then effects on top. The stages and helpers live in render/draw/.
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, type Renderer } from 'pixi.js';
 import type { Level } from '../core/level';
 import { beaconTiles, lightMap, spotlightsNow, type State } from '../core/game';
 import { DISTRICTS } from '../levels';
@@ -9,7 +9,6 @@ import { type Look, lookFor, surface } from './surfaces';
 import type { Actor, Frame, Overlay, Ripple } from './draw/types';
 import { drawFloor, drawFloorMarks, drawLayerPlan, drawViewCones } from './draw/floor';
 import { cameraItems, characterItems, droppedLoot, standingItems } from './draw/standing';
-import { closeStage, openStage } from './models/stage';
 import { drawEffects, drawSpotlights } from './draw/effects';
 
 export type { Actor, Gait, Overlay, Ripple } from './draw/types';
@@ -25,6 +24,7 @@ export class HeistView {
   fx = new Graphics(); // lights, smoke, ripples
 
   floorKey = ''; // what the cached floor was drawn for; a change means redraw
+  renderer?: Renderer; // draws the characters into their own pictures
   floorRes = 0; // resolution of the cached floor picture
   detail = 1; // screen pixels per world pixel, so the cached floor stays sharp at any zoom
 
@@ -80,7 +80,6 @@ export class HeistView {
     rival?: Actor,
   ): void {
     const fr = this.beginFrame(level, s, leo);
-    openStage(guards.filter((a) => this.tileShows(Math.floor(a.x), Math.floor(a.y))).length + 2, this.detail);
 
     // 1. The floor and the marks on it.
     drawFloor(this, fr, level, s, ov);
@@ -94,7 +93,6 @@ export class HeistView {
     items.push(...cameraItems(this, fr, s), ...characterItems(this, fr, level, s, leo, guards, rival));
     items.sort((a, b) => a.depth - b.depth);
     for (const it of items) it.draw(fr.o);
-    closeStage();
 
     // 3. Effects on top.
     drawEffects(this, fr, level, s, leo, ripples);

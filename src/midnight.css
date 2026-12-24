@@ -1,55 +1,55 @@
 /* The midnight look, over styles.css: everything Leo's own (the HUD, menus, sheets, the lair) is a pane of
-   smoked midnight glass with a hairline of brass, to match the 3D scenes. Things that
+   dark blue glass with a fine violet edge, lit by lamplight gold, to match the painted key art. Things that
    exist in the story (newspapers, letters, the planning board, the fence's booth) stay paper, cork and wood. */
 
 :root {
-  --glass: linear-gradient(170deg, rgba(25, 28, 50, 0.94), rgba(11, 13, 27, 0.96));
-  --glass-soft: rgba(222, 200, 160, 0.09);
-  --edge: rgba(226, 192, 128, 0.34);
-  --edge-soft: rgba(226, 192, 128, 0.18);
-  --lift: 0 14px 34px rgba(4, 5, 28, 0.5), inset 0 1px 0 rgba(255, 236, 200, 0.18);
-  --cream: #f4ead6;
-  --lav: #a9b1cf;
-  --gold: #e8c06f;
-  --mint: #86cfa3;
+  --glass: linear-gradient(170deg, rgba(38, 42, 112, 0.93), rgba(17, 19, 62, 0.95));
+  --glass-soft: rgba(142, 152, 255, 0.09);
+  --edge: rgba(158, 168, 255, 0.34);
+  --edge-soft: rgba(158, 168, 255, 0.18);
+  --lift: 0 14px 34px rgba(4, 5, 28, 0.5), inset 0 1px 0 rgba(214, 220, 255, 0.18);
+  --cream: #fff3dc;
+  --lav: #b7bdf0;
+  --gold: #ffcf5a;
+  --mint: #7fe3a4;
 }
 
 /* --- Buttons ------------------------------------------------------------------------------------------ */
 button {
   color: var(--cream);
-  background: linear-gradient(180deg, #2d3354, #1c2038);
-  border: 1px solid rgba(226, 192, 128, 0.5);
-  border-radius: 4px;
+  background: linear-gradient(180deg, #4049a8, #2b3182);
+  border: 1.5px solid rgba(176, 184, 255, 0.5);
+  border-radius: 11px;
   box-shadow:
-    0 1px 0 #090b17,
+    0 3px 0 #141746,
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 button:hover:not(:disabled) {
-  background: linear-gradient(180deg, #3b4269, #272c4a);
+  background: linear-gradient(180deg, #4e58c2, #353c9a);
   box-shadow:
-    0 2px 0 #090b17,
+    0 5px 0 #141746,
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 button:active:not(:disabled) {
-  box-shadow: 0 1px 0 #090b17;
+  box-shadow: 0 1px 0 #141746;
 }
 button.primary {
-  color: #1b1409;
-  background: linear-gradient(180deg, #f1d595, #cc9743);
-  border-color: #f6e2b2;
+  color: #2b1645;
+  background: linear-gradient(180deg, #ffe596, #ffba3d);
+  border-color: #fff1c2;
   text-shadow: none;
   box-shadow:
-    0 1px 0 #5c3d14,
-    0 6px 22px rgba(220, 168, 85, 0.24);
+    0 3px 0 #a55f1c,
+    0 6px 22px rgba(255, 186, 61, 0.24);
 }
 button.primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f8e4b4, #daa855);
+  background: linear-gradient(180deg, #fff0b8, #ffc75a);
   box-shadow:
-    0 2px 0 #5c3d14,
-    0 8px 28px rgba(220, 168, 85, 0.38);
+    0 5px 0 #a55f1c,
+    0 8px 28px rgba(255, 186, 61, 0.38);
 }
 button.primary:active:not(:disabled) {
-  box-shadow: 0 1px 0 #5c3d14;
+  box-shadow: 0 1px 0 #a55f1c;
 }
 button.quiet,
 button.quiet:hover:not(:disabled) {
@@ -80,11 +80,11 @@ button:disabled {
   /* Older rules color text and lines with the ink and the purple: on glass those are cream and gold. */
   --ink: var(--cream);
   --purple: var(--gold);
-  --paper: #151930;
+  --paper: #1b1e5a;
   background: var(--glass);
   color: var(--cream);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  border: 1.5px solid var(--edge);
+  border-radius: 18px;
   box-shadow: var(--lift);
 }
 .sheet .small,
@@ -93,27 +93,28 @@ button:disabled {
   color: var(--lav);
 }
 h2.section {
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1.5px solid var(--edge);
   color: var(--gold);
 }
 .screen.overlay {
-  background: radial-gradient(ellipse at 50% 0%, rgba(62, 52, 92, 0.4), transparent 60%), rgba(8, 9, 22, 0.86);
+  background: radial-gradient(ellipse at 50% 0%, rgba(58, 48, 140, 0.55), transparent 60%),
+    rgba(9, 11, 40, 0.86);
 }
 .screen.overlay.dark {
-  background: rgba(5, 6, 16, 0.94);
+  background: rgba(6, 7, 28, 0.94);
 }
 .overlay {
-  background: rgba(7, 8, 20, 0.74);
+  background: rgba(8, 9, 36, 0.74);
 }
 .stamp {
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 3px 10px rgba(5, 6, 28, 0.45);
 }
 .stamp.new {
   color: #0d2a35;
 }
 .pips i {
-  border: 1px solid var(--lav);
+  border: 1.5px solid var(--lav);
   background: transparent;
 }
 .pips i.on {
@@ -121,12 +122,12 @@ h2.section {
   border-color: var(--gold);
 }
 .xpbar {
-  border: 1px solid var(--edge);
-  background: rgba(5, 6, 18, 0.55);
+  border: 1.5px solid var(--edge);
+  background: rgba(6, 8, 36, 0.55);
 }
 .xpbar span {
   border-right: none;
-  box-shadow: 0 0 12px rgba(232, 192, 111, 0.6);
+  box-shadow: 0 0 12px rgba(255, 192, 74, 0.6);
 }
 
 /* --- The heist HUD ------------------------------------------------------------------------------------ */
@@ -148,7 +149,7 @@ h2.section {
   object-position: 50% 12%;
   border-radius: 50%;
   border: 2px solid var(--gold);
-  background: radial-gradient(circle at 50% 30%, #3d456c, #161a2f);
+  background: radial-gradient(circle at 50% 30%, #6a74e0, #232868);
 }
 .status-body {
   min-width: 0;
@@ -182,18 +183,18 @@ h2.section {
   padding: 2px 10px;
 }
 .light.l0 {
-  background: #07091a;
-  color: #a5b4e6;
+  background: #0b0d33;
+  color: #9fb0ff;
   box-shadow: inset 0 0 0 1px rgba(134, 156, 255, 0.45);
 }
 .light.l1 {
-  background: #7c89bd;
-  color: #0a0c1c;
+  background: #6f7fd8;
+  color: #0d1036;
 }
 .light.l2 {
   background: var(--gold);
-  color: #1b1409;
-  box-shadow: 0 0 16px rgba(232, 192, 111, 0.55);
+  color: #2b1645;
+  box-shadow: 0 0 16px rgba(255, 207, 90, 0.55);
 }
 .hud .buttons,
 .camera-pad {
@@ -202,8 +203,8 @@ h2.section {
   gap: 2px;
   padding: 5px;
   background: var(--glass);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  border: 1.5px solid var(--edge);
+  border-radius: 16px;
   box-shadow: var(--lift);
 }
 .hud .buttons button:not(.primary),
@@ -223,7 +224,7 @@ h2.section {
 .hud .buttons button:hover:not(:disabled),
 .camera-pad button:hover:not(:disabled) {
   transform: none;
-  background: rgba(226, 192, 128, 0.2);
+  background: rgba(158, 168, 255, 0.2);
   color: var(--gold);
 }
 .hud .buttons svg,
@@ -266,9 +267,9 @@ body.meta .camera-pad {
   transform: none;
 }
 .message {
-  background: rgba(11, 13, 28, 0.9);
+  background: rgba(13, 15, 52, 0.9);
   color: var(--cream);
-  border: 1px solid var(--edge);
+  border: 1.5px solid var(--edge);
   border-radius: 999px;
   padding: 9px 22px;
   box-shadow: var(--lift);
@@ -282,8 +283,8 @@ body.meta .camera-pad {
   gap: 14px;
   padding: 9px 10px 11px 18px;
   background: var(--glass);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  border: 1.5px solid var(--edge);
+  border-radius: 18px;
   box-shadow: var(--lift);
   pointer-events: auto;
 }
@@ -305,13 +306,13 @@ body.meta .camera-pad {
   width: 18px;
   height: 18px;
   border: 2px solid var(--edge);
-  background: rgba(5, 6, 18, 0.6);
+  background: rgba(6, 8, 36, 0.6);
   transition: background 0.2s;
 }
 .pip.on {
-  background: radial-gradient(circle at 35% 30%, #fbeabf, var(--gold) 60%, #b98434);
-  border-color: #f6e2b2;
-  box-shadow: 0 0 12px rgba(232, 192, 111, 0.65);
+  background: radial-gradient(circle at 35% 30%, #fff3c0, var(--gold) 60%, #f0a02c);
+  border-color: #fff1c2;
+  box-shadow: 0 0 12px rgba(255, 207, 90, 0.65);
 }
 .turn-dock #end {
   font-size: 1.16em;
@@ -321,9 +322,9 @@ body.meta .camera-pad {
 .act {
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(180deg, #2c3254, #1a1e38);
+  background: linear-gradient(180deg, #353c98, #232871);
   color: var(--cream);
-  border: 1px solid var(--edge);
+  border: 1.5px solid var(--edge);
   padding: 9px 14px;
 }
 .act:not(.loud):hover:not(:disabled) {
@@ -334,7 +335,7 @@ body.meta .camera-pad {
 }
 .act .k {
   background: var(--gold);
-  color: #1b1409;
+  color: #2b1645;
   margin-right: 9px;
   padding: 3px 5px 1px;
 }
@@ -345,10 +346,10 @@ body.meta .camera-pad {
 .ability {
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(180deg, #1f5562, #143a47);
+  background: linear-gradient(180deg, #156a80, #0e4660);
   color: #e2fbff;
   border-color: rgba(120, 236, 240, 0.5);
-  box-shadow: 0 1px 0 #06161d;
+  box-shadow: 0 3px 0 #082c40;
 }
 .ability .count {
   margin-left: 5px;
@@ -363,7 +364,7 @@ body.meta .camera-pad {
 }
 .alarm {
   top: calc(96px + env(safe-area-inset-top, 0px));
-  border: 1px solid #ffd0d4;
+  border: 1.5px solid #ffd0d4;
   border-radius: 999px;
   padding: 10px 26px 7px;
   box-shadow: 0 0 40px rgba(255, 60, 80, 0.5);
@@ -375,10 +376,11 @@ body.meta .camera-pad {
 .floater,
 .floater.big {
   color: #ffe08a;
+  -webkit-text-stroke: 0;
   text-shadow:
-    0 0 3px #07091a,
-    0 1px 0 #07091a,
-    0 0 16px rgba(5, 6, 18, 0.95);
+    0 0 3px #0b0d33,
+    0 3px 0 #0b0d33,
+    0 0 16px rgba(6, 8, 36, 0.95);
 }
 .floater.red {
   color: #ff7a82;
@@ -389,8 +391,9 @@ body.meta .camera-pad {
 #banner {
   top: 24%;
   color: var(--gold);
+  -webkit-text-stroke: 0;
   text-shadow:
-    0 2px 0 #4a3212,
+    0 4px 0 #8a4a1c,
     0 10px 34px rgba(4, 5, 28, 0.9);
 }
 .help {
@@ -405,10 +408,10 @@ body.meta .camera-pad {
 .narrator-face .portrait,
 .portrait-frame {
   border: 2px solid var(--gold);
-  background: radial-gradient(circle at 50% 30%, #3d456c, #161a2f);
+  background: radial-gradient(circle at 50% 30%, #6a74e0, #232868);
 }
 .risk-note {
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
   box-shadow: 0 6px 18px rgba(5, 6, 28, 0.5);
 }
 .rival-arrow i {
@@ -429,8 +432,8 @@ body.meta .camera-pad {
   width: 56px;
   height: 56px;
   padding: 4px;
-  border-radius: 4px;
-  background: radial-gradient(circle at 50% 35%, rgba(255, 220, 140, 0.35), rgba(222, 200, 160, 0.1));
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 35%, rgba(255, 220, 140, 0.35), rgba(142, 152, 255, 0.1));
 }
 .lm-head b {
   font: 400 1.1em/1.15 var(--display);
@@ -443,7 +446,7 @@ body.meta .camera-pad {
   color: var(--lav);
 }
 .loot-menu button.loud {
-  background: linear-gradient(180deg, #8f3140, #5f1f2e);
+  background: linear-gradient(180deg, #b0344a, #7f2140);
   border-color: rgba(255, 160, 170, 0.6);
 }
 .loot-menu button .k {
@@ -455,7 +458,7 @@ body.meta .camera-pad {
 }
 .bag-items li {
   background: var(--glass-soft);
-  border: 1px solid var(--edge-soft);
+  border: 1.5px solid var(--edge-soft);
 }
 .bag-items span,
 .haul-head b,
@@ -463,7 +466,7 @@ body.meta .camera-pad {
   color: var(--mint);
 }
 .bag-slots i {
-  border: 1px solid var(--edge);
+  border: 1.5px solid var(--edge);
 }
 .bag-slots i.full {
   background: var(--gold);
@@ -471,25 +474,18 @@ body.meta .camera-pad {
 
 /* --- The title ---------------------------------------------------------------------------------------- */
 .screen.title-screen {
-  background: radial-gradient(ellipse at 78% 30%, #26305c 0%, transparent 60%),
-    linear-gradient(180deg, #0c0f20, #070917);
+  background: radial-gradient(ellipse at 78% 30%, #2f3c9c 0%, transparent 60%),
+    linear-gradient(180deg, #11154a, #0a0c2e);
 }
-/* The whole crew on their rooftop, drawn live, with the dark side of the sky under the menu. */
+/* The whole crew in view, to the right of the menu, melting into the night at its left edge. */
 .title-art {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0 0 0 26vw;
+  background-position: 0 40%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%);
+  mask-image: linear-gradient(90deg, transparent, #000 9%);
 }
-.title-screen::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(6, 8, 20, 0.82), rgba(6, 8, 20, 0.35) 30%, transparent 46%);
-  pointer-events: none;
-}
-.title-screen > :not(.title-art) {
-  z-index: 1;
+.title-art::after {
+  background: linear-gradient(0deg, rgba(10, 12, 46, 0.75), transparent 30%);
 }
 .poster {
   max-width: none;
@@ -497,37 +493,37 @@ body.meta .camera-pad {
   padding: 4vh max(24px, 5vw) 70px;
 }
 .logo {
-  font-size: clamp(3rem, 4.9vw, 6rem);
+  font-size: clamp(3.2rem, 5.3vw, 6.4rem);
   color: var(--gold);
-  background: linear-gradient(180deg, #fbeac0 18%, #e2b25d 52%, #a8742c 84%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  filter: drop-shadow(0 2px 1px rgba(30, 16, 4, 0.8)) drop-shadow(0 14px 30px rgba(3, 4, 14, 0.9));
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 2px 0 #fff0bd,
+    0 7px 0 #a8551d,
+    0 12px 0 #3a1552,
+    0 22px 44px rgba(4, 5, 28, 0.85);
 }
 .poster-tagline {
   max-width: 15em;
   margin: 18px 0 14px;
-  text-shadow: 0 2px 12px #070917;
+  text-shadow: 0 2px 12px #0a0c2e;
 }
 .title-menu button,
 .title-menu button:not(.primary) {
   min-width: 290px;
-  border-radius: 5px;
+  border-radius: 14px;
 }
 .title-menu button:not(.primary) {
-  background: linear-gradient(180deg, rgba(34, 39, 66, 0.86), rgba(18, 21, 40, 0.9));
+  background: linear-gradient(180deg, rgba(64, 73, 168, 0.92), rgba(38, 43, 120, 0.94));
 }
 .title-menu button,
 .title-menu button:hover:not(:disabled) {
-  box-shadow: 0 2px 0 #090b17;
+  box-shadow: 0 5px 0 #141746;
 }
 .title-menu button.primary,
 .title-menu button.primary:hover:not(:disabled) {
   box-shadow:
-    0 2px 0 #5c3d14,
-    0 10px 34px rgba(220, 168, 85, 0.3);
+    0 5px 0 #a55f1c,
+    0 10px 34px rgba(255, 186, 61, 0.3);
 }
 .title-menu button:hover:not(:disabled) {
   transform: translate(6px, 0);
@@ -536,14 +532,14 @@ body.meta .camera-pad {
   background: var(--glass);
 }
 .slot-panel {
-  background: rgba(7, 8, 20, 0.88);
+  background: rgba(8, 9, 36, 0.88);
 }
 .slot-panel h2 {
-  text-shadow: 0 2px 0 #4a3212;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 4px 0 #8a4a1c;
 }
 
 /* --- The lair ----------------------------------------------------------------------------------------- */
-.overlay.desk-bg,
 .screen.desk-bg,
 .screen.lair-screen {
   background: var(--night);
@@ -557,7 +553,12 @@ body.meta .camera-pad {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(8, 9, 24, 0.3), rgba(8, 9, 24, 0.72) 45%, rgba(8, 9, 24, 0.9));
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 46, 0.3),
+    rgba(10, 12, 46, 0.72) 45%,
+    rgba(10, 12, 46, 0.9)
+  );
 }
 .lair {
   position: relative;
@@ -568,8 +569,8 @@ body.meta .camera-pad {
   gap: 18px;
   padding: 14px 18px;
   background: var(--glass);
-  border: 1px solid var(--edge);
-  border-radius: 8px;
+  border: 1.5px solid var(--edge);
+  border-radius: 20px;
   box-shadow: var(--lift);
 }
 .level-ring {
@@ -579,7 +580,7 @@ body.meta .camera-pad {
   height: 78px;
   padding: 5px;
   border-radius: 50%;
-  background: conic-gradient(var(--gold) var(--xp), rgba(226, 192, 128, 0.25) 0);
+  background: conic-gradient(var(--gold) var(--xp), rgba(158, 168, 255, 0.25) 0);
 }
 .level-ring img {
   display: block;
@@ -588,7 +589,7 @@ body.meta .camera-pad {
   object-fit: cover;
   object-position: 50% 12%;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #3d456c, #161a2f);
+  background: radial-gradient(circle at 50% 30%, #6a74e0, #232868);
 }
 .level-ring b {
   position: absolute;
@@ -598,9 +599,9 @@ body.meta .camera-pad {
   padding: 6px 6px 3px;
   text-align: center;
   font: 400 1.1em/1 var(--display);
-  color: #1b1409;
+  color: #2b1645;
   background: var(--gold);
-  border: 2px solid #151930;
+  border: 2px solid #1b1e5a;
   border-radius: 999px;
 }
 .lair-id {
@@ -617,10 +618,7 @@ body.meta .camera-pad {
 .lair-id .badge.legend {
   position: static;
   align-self: flex-start;
-  color: #2a1a06;
-  background: linear-gradient(180deg, #f3d28e, #c48f3c);
-  border-color: #f6dda6;
-  border-radius: 3px;
+  background: var(--blue-ink);
 }
 .lair-xp {
   font: 700 0.88em/1.3 var(--body);
@@ -638,7 +636,7 @@ body.meta .camera-pad {
 }
 .lair-stats div {
   padding: 2px 18px;
-  border-left: 1px solid var(--edge-soft);
+  border-left: 1.5px solid var(--edge-soft);
 }
 .lair-stats dt,
 .facts-sheet dt {
@@ -663,16 +661,16 @@ body.meta .camera-pad {
   padding: 5px;
   width: fit-content;
   max-width: 100%;
-  background: rgba(11, 13, 28, 0.82);
-  border: 1px solid var(--edge-soft);
-  border-radius: 6px;
+  background: rgba(13, 15, 52, 0.82);
+  border: 1.5px solid var(--edge-soft);
+  border-radius: 16px;
 }
 .tabs button,
 .tabs button:hover:not(:disabled) {
   background: transparent;
   color: var(--lav);
   border: none;
-  border-radius: 4px;
+  border-radius: 11px;
   box-shadow: none;
   padding: 11px 18px 8px;
   transform: none;
@@ -683,12 +681,12 @@ body.meta .camera-pad {
 }
 .tabs button.on[data-tab],
 .tabs button.on[data-tab]:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f1d595, #cc9743);
-  color: #1b1409;
+  background: linear-gradient(180deg, #ffe596, #ffba3d);
+  color: #2b1645;
 }
 .tab-body {
-  border: 1px solid var(--edge);
-  border-radius: 8px;
+  border: 1.5px solid var(--edge);
+  border-radius: 20px;
   box-shadow: var(--lift);
 }
 .tab-heists,
@@ -697,7 +695,7 @@ body.meta .camera-pad {
   --ink: var(--cream);
   --purple: var(--gold);
   color: var(--cream);
-  background: linear-gradient(180deg, rgba(24, 27, 48, 0.9), rgba(11, 13, 28, 0.94));
+  background: linear-gradient(180deg, rgba(29, 32, 92, 0.86), rgba(14, 16, 56, 0.92));
 }
 .tab-heists {
   padding-top: 14px;
@@ -711,7 +709,7 @@ h2.section.district {
   padding: 0 0 8px;
   background: none;
   border: none;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1.5px solid var(--edge);
   border-radius: 0;
   box-shadow: none;
   font-size: 1.6em;
@@ -732,9 +730,9 @@ h2.section.district {
   overflow: hidden;
   padding: 0 16px 16px;
   color: var(--cream);
-  background: linear-gradient(180deg, #20253f, #12152a);
-  border: 1px solid var(--edge);
-  border-radius: 6px;
+  background: linear-gradient(180deg, #2c3188, #1b1e5c);
+  border: 1.5px solid var(--edge);
+  border-radius: 18px;
   box-shadow: 0 10px 24px rgba(4, 5, 28, 0.45);
   transform: none;
   transition:
@@ -747,15 +745,17 @@ h2.section.district {
 }
 .job-art {
   position: relative;
-  height: 176px;
+  height: 168px;
   margin: 0 -16px 6px;
-  background: #0c0f20;
+  background: radial-gradient(ellipse at 50% 85%, rgba(255, 190, 90, 0.32), transparent 55%),
+    linear-gradient(180deg, #151950, #323a9e);
 }
 .job-art > img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 8px 0 4px;
+  object-fit: contain;
 }
 .job-prize {
   position: absolute;
@@ -767,7 +767,7 @@ h2.section.district {
   place-items: center;
   border-radius: 50%;
   border: 2px solid var(--gold);
-  background: radial-gradient(circle at 50% 35%, #3a4168, #12152a);
+  background: radial-gradient(circle at 50% 35%, #5059c0, #1b1e5c);
 }
 .job-prize img {
   width: 40px;
@@ -800,7 +800,7 @@ h2.section.district {
   transform: none;
 }
 .job .objective {
-  color: #ced2e4;
+  color: #d8dbfb;
   margin: 0;
 }
 .job .facts {
@@ -810,7 +810,7 @@ h2.section.district {
   color: var(--mint);
 }
 .job .scrawl {
-  color: #cdb6e6;
+  color: #e2c0ff;
 }
 .job .warn {
   color: #ffb3a8;
@@ -821,15 +821,15 @@ h2.section.district {
   margin-top: auto;
 }
 .job.locked {
-  background: rgba(17, 20, 38, 0.6);
+  background: rgba(20, 23, 74, 0.6);
   border-color: var(--edge-soft);
   color: var(--lav);
 }
 .job.locked .job-art {
-  background: linear-gradient(180deg, #0c0e1d, #171b30);
+  background: linear-gradient(180deg, #0f1240, #1d2264);
 }
 .job.locked .job-art > img {
-  filter: grayscale(0.9) brightness(0.35);
+  filter: brightness(0) opacity(0.5);
 }
 .job.locked h3 {
   color: var(--lav);
@@ -852,7 +852,7 @@ h2.section.district {
   opacity: 1;
 }
 .tab-body .next {
-  color: #d9dcec;
+  color: #dfe2ff;
 }
 .tab-body .small.warn {
   color: #ffb3a8;
@@ -876,32 +876,40 @@ h2.section.district {
   margin: 0;
   padding: 12px 16px;
   background: var(--glass-soft);
-  border: 1px solid var(--edge-soft);
-  border-radius: 5px;
+  border: 1.5px solid var(--edge-soft);
+  border-radius: 14px;
 }
 .facts-sheet dd {
   border-bottom: 1px solid var(--edge-soft);
 }
 .mugshot {
   border: 2px solid var(--gold);
-  border-radius: 5px;
-  background: linear-gradient(180deg, #454e78, #1a1f39);
+  border-radius: 14px;
+  width: 210px;
+  padding: 0;
+  background: radial-gradient(ellipse at 50% 30%, #6f7cf0, #1b1f63 75%);
+}
+.mugshot img {
+  height: auto;
 }
 .mug-board {
-  background: #101327;
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  background: #14174a;
 }
 .achievement .medal {
   border: 1.5px dashed var(--edge);
 }
 .achievement.got .medal {
-  border: 2px solid #f6e2b2;
+  border: 2px solid #fff1c2;
   color: #3a2a0c;
 }
 .tab-lair {
   background:
     linear-gradient(rgba(170, 190, 255, 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(90deg, rgba(170, 190, 255, 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(180deg, rgba(24, 44, 84, 0.95), rgba(14, 26, 54, 0.97));
+    linear-gradient(180deg, rgba(28, 58, 150, 0.94), rgba(17, 32, 98, 0.96));
 }
 .blueprint-head {
   display: flex;
@@ -914,10 +922,10 @@ h2.section.district {
   box-shadow: 0 8px 22px rgba(4, 5, 28, 0.5);
 }
 .tab-lair button {
-  color: #1b1409;
-  background: linear-gradient(180deg, #f1d595, #cc9743);
-  border-color: #f6e2b2;
-  box-shadow: 0 1px 0 #5c3d14;
+  color: #2b1645;
+  background: linear-gradient(180deg, #ffe596, #ffba3d);
+  border-color: #fff1c2;
+  box-shadow: 0 3px 0 #a55f1c;
 }
 .tab-lair .envelope {
   background: linear-gradient(160deg, #23223a, #12111f);
@@ -938,34 +946,35 @@ h2.section.district {
   background: var(--glass-soft);
 }
 .xp-total {
-  border-top: 1px solid var(--edge);
+  border-top: 1.5px solid var(--edge);
 }
 .haul {
   border-top: 1.5px dashed var(--edge);
 }
 .lvl-badge,
 .levelup-burst {
-  color: #1b1409;
-  border: 2px solid #f6e2b2;
-  box-shadow: 0 0 30px rgba(232, 192, 111, 0.4);
+  color: #2b1645;
+  border: 2px solid #fff1c2;
+  box-shadow: 0 0 30px rgba(255, 192, 74, 0.4);
 }
 .levelup-burst {
   color: var(--cream);
-  background: linear-gradient(180deg, #4b3a6e, #291f45);
+  background: linear-gradient(180deg, #7a4fe8, #4a2bb0);
 }
 .levelup-burst b {
-  text-shadow: 0 1px 0 #140d26;
+  -webkit-text-stroke: 0;
+  text-shadow: 0 3px 0 #2b1060;
 }
 .evidence figure {
   background: var(--glass-soft);
-  border: 1px solid var(--edge);
+  border: 1.5px solid var(--edge);
   box-shadow: none;
 }
 .seg {
   padding: 3px;
   gap: 2px;
-  border-radius: 4px;
-  background: rgba(5, 6, 18, 0.5);
+  border-radius: 12px;
+  background: rgba(6, 8, 36, 0.5);
 }
 .seg button,
 .seg button:hover:not(:disabled) {
@@ -973,14 +982,14 @@ h2.section.district {
   color: var(--lav);
   background: transparent;
   border: none;
-  border-radius: 3px;
+  border-radius: 9px;
   box-shadow: none;
   padding: 8px 13px 5px;
   transform: none;
 }
 .seg button.on,
 .seg button.on:hover:not(:disabled) {
-  color: #1b1409;
+  color: #2b1645;
   background: var(--gold);
 }
 .setting input[type='range'],
@@ -991,7 +1000,7 @@ h2.section.district {
   border-bottom: 1px solid var(--edge-soft);
 }
 .controls-list kbd {
-  color: #151930;
+  color: #1b1e5a;
   background: var(--cream);
 }
 .controls-list button.bind {
@@ -1005,177 +1014,28 @@ h2.section.district {
 }
 
 .ware button {
-  color: #1b1409;
-  background: linear-gradient(180deg, #f1d595, #cc9743);
-  border-color: #f6e2b2;
-  box-shadow: 0 1px 0 #5c3d14;
+  color: #2b1645;
+  background: linear-gradient(180deg, #ffe596, #ffba3d);
+  border-color: #fff1c2;
+  box-shadow: 0 3px 0 #a55f1c;
 }
 
 /* The planning board keeps its felt and paper, in a dark room. */
 .board-bg.screen.overlay {
-  background: rgba(8, 9, 22, 0.92);
+  background: rgba(9, 11, 40, 0.92);
 }
 .board {
   border-color: #6b3d22;
   outline: 0;
   box-shadow:
-    inset 0 0 0 2px rgba(5, 6, 18, 0.7),
-    inset 0 0 90px rgba(5, 6, 18, 0.55),
+    inset 0 0 0 2px rgba(6, 8, 36, 0.7),
+    inset 0 0 90px rgba(6, 8, 36, 0.55),
     0 24px 60px rgba(4, 5, 28, 0.6);
   background: var(--cork-tex), radial-gradient(ellipse at 50% 0%, #2f6f86, #1c3a63 55%, #17234f);
 }
 .slot button.quiet {
   color: var(--cream);
   border-color: var(--edge);
-}
-
-/* Its clues, on aged paper. */
-.board-title,
-.snap,
-.mug-card,
-.loot-strip,
-.facts-card,
-.rumor-card,
-.sticky-note {
-  background: linear-gradient(165deg, #f1e7d0, #ddcfb0);
-  color: #221a14;
-  border: 1px solid rgba(40, 26, 12, 0.35);
-  border-radius: 2px;
-}
-.board-title {
-  padding: 14px 40px 12px;
-  border: 1px solid #8a6a34;
-  outline: 1px solid #8a6a34;
-  outline-offset: -6px;
-}
-.tip-note {
-  background: linear-gradient(165deg, #ecd6cc, #d6b9ac);
-}
-.objective-note {
-  background: linear-gradient(165deg, #f0e2b4, #dcc88c);
-}
-.rumor-card {
-  background: linear-gradient(165deg, #e2dae8, #c5bace);
-}
-.card-label,
-.sticky-note b,
-.board .rumor b {
-  color: #6e2430;
-}
-.facts-card li b {
-  color: #6e2430;
-}
-.plan-card {
-  background: #17305c;
-  border: 1px solid rgba(200, 220, 255, 0.35);
-  border-radius: 2px;
-}
-.prize img,
-.mug-card img {
-  border: 0;
-}
-.prize img {
-  padding: 10px;
-}
-.prize img,
-.loot-strip img {
-  background: radial-gradient(ellipse at 50% 60%, #353c5e, #14172c);
-}
-.loot-strip img {
-  padding: 5px;
-}
-.board .pin {
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  border: 0;
-  background: radial-gradient(circle at 35% 30%, #fff3c8 0 1px, #d9a94e 3px, #7c5418 100%);
-}
-.strings path {
-  stroke: #9c2430;
-  stroke-width: 1.8;
-}
-
-/* --- The fence, in his alley -------------------------------------------------------------------------- */
-.alley {
-  background: #0a0c1a 50% 0 / max(100%, 760px) auto no-repeat;
-}
-.alley::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(7, 8, 20, 0.1), rgba(10, 12, 26, 0.55) 340px, #0a0c1a 520px);
-}
-.booth::after {
-  display: none;
-}
-.stall {
-  margin-top: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-.fence-row {
-  background: none;
-  min-height: 300px;
-  padding-inline: 0;
-}
-.fence-guy {
-  width: 290px;
-  margin: 0 -10px -4px -20px;
-  filter: drop-shadow(0 12px 24px rgba(3, 4, 14, 0.7));
-}
-.speech {
-  margin-bottom: 70px;
-  color: var(--cream);
-  background: rgba(10, 12, 26, 0.86);
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-}
-.speech::before {
-  left: -17px;
-  border-right-color: rgba(10, 12, 26, 0.86);
-}
-.speech b {
-  color: var(--gold);
-}
-.sign {
-  top: 0;
-  right: 0;
-  transform: none;
-}
-.counter {
-  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 7px),
-    linear-gradient(180deg, #5b3a22, #38220f);
-  border: 0;
-  border-top: 3px solid #8a5f38;
-  border-radius: 3px 3px 0 0;
-  box-shadow: 0 -10px 30px rgba(3, 4, 14, 0.5);
-}
-.ware {
-  background: radial-gradient(ellipse at 50% 35%, rgba(255, 226, 170, 0.16), rgba(8, 6, 10, 0.32));
-  border: 1px solid rgba(232, 192, 111, 0.22);
-  border-radius: 4px;
-  transform: none;
-}
-.prize-ware {
-  border-color: var(--gold);
-}
-.ware img {
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
-}
-.price-tag {
-  background: #eadcb8;
-  border: 0;
-  transform: rotate(3deg);
-}
-.empty-counter {
-  color: #e9d9b8;
-}
-.till {
-  background: #22140a;
-  border: 0;
-  border-radius: 0 0 4px 4px;
 }
 
 /* Telegrams come in under the toolbar, clear of the turn dock and the camera pad. */
@@ -1200,15 +1060,6 @@ h2.section.district {
   }
 }
 @media (max-width: 700px) {
-  .fence-row {
-    min-height: 0;
-  }
-  .fence-guy {
-    width: 150px;
-  }
-  .speech {
-    margin-bottom: 24px;
-  }
   .hud-face {
     width: 42px;
     height: 42px;
@@ -1227,7 +1078,7 @@ h2.section.district {
     height: 38px;
   }
   .message {
-    border-radius: 6px;
+    border-radius: 16px;
     padding: 8px 14px;
   }
   .turn-dock {
@@ -1241,7 +1092,7 @@ h2.section.district {
   .alarm {
     top: calc(140px + env(safe-area-inset-top, 0px));
     width: max-content;
-    border-radius: 6px;
+    border-radius: 16px;
   }
   .bag {
     top: 130px;
@@ -1250,8 +1101,14 @@ h2.section.district {
     top: auto;
   }
   /* The crew fills the top of the screen, the menu sits below them. */
-  .title-screen::after {
-    background: linear-gradient(0deg, rgba(6, 8, 20, 0.95) 34%, transparent 62%);
+  .title-art {
+    inset: 0 0 38vh;
+    background-position: 48% 50%;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .title-art::after {
+    display: none;
   }
   .poster {
     justify-content: flex-end;
@@ -1304,146 +1161,120 @@ h2.section.district {
   }
 }
 
-/* Leo in 3D on his page: drag to turn him. */
-.mugshot.leo-3d {
-  width: 210px;
-  padding: 0;
-  background: radial-gradient(ellipse at 50% 88%, rgba(255, 205, 110, 0.4), transparent 58%),
-    linear-gradient(#242a49, #101326);
-}
-.leo-3d canvas {
-  display: block;
-  width: 100%;
-  cursor: grab;
-  touch-action: pan-y;
-}
-.leo-3d canvas:active {
-  cursor: grabbing;
-}
-.leo-3d .mug-board {
-  margin: 0;
-}
 .mug-card img {
   background: radial-gradient(ellipse at 50% 90%, rgba(255, 205, 110, 0.45), transparent 60%),
-    linear-gradient(#363e64, #161a30);
-}
-.leo-3d [hidden] {
-  display: none;
+    linear-gradient(#4a52b4, #23276a);
 }
 
-/* --- Cutscenes and the pictures drawn live -------------------------------------------------------------- */
-.screen.overlay.film {
-  padding: 0;
-  background: #000;
+/* A scene of dialogue with a painting behind it: the words sit along the bottom. */
+.overlay.staged {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: flex-end;
+  align-items: center;
+  overflow: hidden;
+  background: #04061c;
 }
-.cutscene {
-  position: fixed;
+.scene-picture {
+  position: absolute;
   inset: 0;
+}
+.scene-picture img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+  transition:
+    transform 7s cubic-bezier(0.2, 0.5, 0.3, 1),
+    object-position 7s cubic-bezier(0.2, 0.5, 0.3, 1);
 }
-/* The words, low on the picture like a film's subtitles, in a band that fades up into it. */
-.subtitles {
-  position: fixed;
-  inset: auto 0 0;
-  max-width: none;
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  padding: 90px 24px calc(28px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(0deg, rgba(4, 5, 14, 0.94) 40%, transparent);
-  text-align: center;
+.scene-picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, rgba(4, 6, 28, 0.82)),
+    radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(4, 6, 28, 0.6));
 }
-.subtitles .speaker-name {
-  color: var(--gold);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-size: 0.8em;
+.staged .scene {
+  position: relative;
+  margin: 0 0 min(4vh, 30px);
 }
-.subtitles p {
-  max-width: 44em;
-  min-height: 3em;
-  margin: 0;
-  font: 600 1.22em/1.5 var(--body);
-  color: var(--cream);
-  text-wrap: balance;
-  text-shadow: 0 1px 6px #000;
-}
-.subtitles .row-buttons {
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  margin: 0;
-}
-.line-count {
-  font: 400 0.85em/1 var(--display);
-  letter-spacing: 0.14em;
-  color: var(--lav);
-}
-.report-photo canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 4;
-}
-.report.score .report-photo {
-  width: 168px;
-  border: 0;
-  border-radius: 2px;
-  box-shadow: 0 10px 26px rgba(3, 4, 14, 0.6);
-}
-.report.score .report-photo figcaption {
-  color: #2b2433;
-}
-.certificate .cert-portrait {
-  width: min(340px, 100%);
-  aspect-ratio: 16 / 11;
-}
-.fence-guy {
-  animation: none;
-}
-.fence-guy img {
-  display: block;
-  width: 100%;
+.reduce-motion .scene-picture img {
+  transition: none;
 }
 
-/* --- Stamps: inked, not stickers ------------------------------------------------------------------------ */
-.stamp {
-  color: #f3e6c4;
-  background: rgba(10, 12, 26, 0.86);
-  border: 1px solid rgba(236, 198, 124, 0.6);
-  border-radius: 3px;
-  box-shadow: none;
-}
-.stamp.blue {
-  color: #b9d0ff;
-  background: rgba(16, 26, 62, 0.92);
-  border-color: rgba(130, 170, 255, 0.6);
-}
-.stamp.new {
-  color: #8fe0c4;
-  background: rgba(8, 34, 36, 0.92);
-  border-color: rgba(130, 220, 190, 0.55);
-}
-.stamp.big-stamp {
-  padding: 10px 20px 6px;
-  font: 600 2.3em/1 var(--display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #e4545a;
-  background: none;
-  border: 5px double currentColor;
-  border-radius: 4px;
-  transform: rotate(-5deg);
+.scene-framed {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: min(86vw, 620px);
+  height: min(58vh, 620px);
+  object-fit: contain;
+  border: 3px solid #ffcf5c;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(2, 3, 20, 0.7);
 }
 
-/* --- The Legendary certificate -------------------------------------------------------------------------- */
-.legendary {
-  background: radial-gradient(120% 90% at 50% 30%, transparent 55%, rgba(120, 84, 34, 0.28)), #efe3c4;
-  border: 1px solid #b98f45;
-  border-radius: 4px;
-  outline: 1px solid rgba(140, 100, 40, 0.55);
-  outline-offset: -12px;
+/* Painted faces. */
+.portrait-frame img.portrait,
+.narrator-face img.portrait {
+  object-fit: cover;
+  object-position: 50% 12%;
 }
-.legendary .legend-title {
-  color: #8d1c26;
+img.portrait.narrator {
+  object-position: 42% 4%;
+}
+
+/* The city map at night. */
+.map-svg .map-paper {
+  fill: #1a1f5c;
+}
+.map-svg .river {
+  fill: #2f57b8;
+}
+.map-svg .block rect,
+.map-svg .landmark rect {
+  fill: #252b78;
+  stroke: #3c449c;
+}
+.map-svg .landmark rect {
+  stroke: #ffcf5c;
+}
+.map-svg .park rect {
+  fill: #1f5a52;
+  stroke: #2f8070;
+}
+.map-svg text {
+  fill: #dfe4ff;
+}
+.map-svg .district {
+  fill: #ffcf5c;
+}
+.map-svg .street {
+  fill: #aeb8ff;
+}
+.map-svg .park circle {
+  fill: #3f9a78;
+}
+.map-svg .for-sale rect {
+  fill: #4a2f86;
+  stroke: #ffcf5c;
+}
+.map-svg .marker {
+  stroke: #ff6b5e;
+}
+.map-svg .scribble {
+  fill: #ff8d80;
+}
+.map-svg .place {
+  font-weight: 800;
+  fill: #ffe49a;
+}
+
+/* The black market: a stall out in the night city. */
+.alley {
+  border-radius: inherit;
+  background:
+    linear-gradient(rgba(10, 8, 48, 0.25), rgba(10, 8, 48, 0.72)),
+    var(--night) 50% 30% / cover;
 }

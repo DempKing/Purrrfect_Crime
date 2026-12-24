@@ -2,11 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { advance, along, type Segment, tracks } from '../src/app/walks';
 import type { Actor } from '../src/render/draw/types';
-import { buildCat } from '../src/render/models/cats';
-import { TILE } from '../src/render/models/kit';
-import { buildGuard } from '../src/render/models/guards';
-import { Pose, poseFor } from '../src/render/models/pose';
-import { Rig } from '../src/render/models/rig';
+import { PUPPETS, type PuppetName } from '../src/render/cast';
+import { bones, poseFor, scaleOf, shapeOf } from '../src/render/motion';
+import { TILE_W } from '../src/render/iso';
 
 const step = (who: Segment['who'], x: number, y: number, tx: number, ty: number): Segment => ({
   who,
@@ -58,26 +56,63 @@ test('guards move at the same time, each to the right tile', () => {
   assert.deepEqual([a.x, a.y, b.x, b.y], [2.5, 0.5, 5.5, 6.5]);
 });
 
+const NAMES = Object.keys(PUPPETS) as PuppetName[];
+/** The lowest point of each foot in a pose, in the painting's pixels. */
+function feet(name: PuppetName, a: Actor, gait: Actor['gait'], t = 1) {
+  const s = shapeOf(name);
+  const at = bones(s, poseFor(s, name, a, { gait }, t, 0));
+  return s.legs.map((l) => {
+    const m = at.get(`${l.name}_foot`)!;
+    const points = l.sole.map(([x, y]) => {
+      const [px, py] = [l.ankle[0] + x, l.ankle[1] + y];
+      return [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]];
+    });
+    const y = Math.max(...points.map((p) => p[1]));
+    return { x: m[0] * l.ankle[0] + m[2] * l.ankle[1] + m[4], y };
+  });
+}
+
+test('everyone stands and walks on the floor, not through it or over it', () => {
+  for (const name of NAMES) {
+    const ground = PUPPETS[name].data.ground;
+    const k = scaleOf(name);
+    for (const f of feet(name, actor(), undefined))
+      assert.ok(Math.abs(f.y - ground) * k < 1.5, `${name} stands ${((f.y - ground) * k).toFixed(1)} off`);
+    for (const gait of ['walk', 'run'] as const)
+      for (let phase = 0; phase < 3; phase += 0.03) {
+        const low = Math.max(...feet(name, { ...actor(), gait, phase }, gait).map((f) => f.y));
+        assert.ok((low - ground) * k < 2, `${name} ${gait}: ${((low - ground) * k).toFixed(1)} px under`);
+        if (gait === 'walk')
+          assert.ok((ground - low) * k < 3, `${name}: ${((ground - low) * k).toFixed(1)} up`);
+      }
+  }
+});
+
 test('a planted foot stays where it is while the body passes over it', () => {
-  for (const name of ['leo', 'luna', 'nightclaw', 'watch', 'captain', 'robo'] as const) {
-    const kit = name === 'watch' || name === 'captain' || name === 'robo' ? buildGuard(name) : buildCat(name);
-    const rig = new Rig(kit.bones);
-    for (const gait of ['walk', 'run', 'sneak'] as const) {
-      if (gait === 'sneak' && name !== 'leo') continue; // only Leo sneaks
-      const spots: number[] = [];
-      const low = rig.rest('footL').y + 0.15;
+  for (const name of NAMES) {
+    const ground = PUPPETS[name].data.ground;
+    const k = scaleOf(name);
+    const legs = shapeOf(name).legs.length;
+    for (let i = 0; i < legs; i++) {
+      let spots: number[] = [];
+      let steps = 0;
       let slid = 0;
-      for (let phase = 0; phase < 3; phase += 0.02) {
-        const p = new Pose();
-        poseFor(name, rig, { id: gait, gait, phase }, 1, p);
-        const f = rig.where(p, 'footL');
-        if (f.y < low) spots.push(f.z + phase * TILE);
+      for (let phase = 0; phase < 4; phase += 0.01) {
+        const f = feet(name, { ...actor(), gait: 'walk', phase }, 'walk')[i];
+        if ((ground - f.y) * k < 0.6)
+          spots.push(f.x * k - (phase * TILE_W) / 2); // the paintings walk to the left
         else {
-          if (spots.length > 2) slid = Math.max(slid, Math.max(...spots) - Math.min(...spots));
-          spots.length = 0;
+          if (spots.length > 8) {
+            // While the weight is on it, not as it lands or pushes off.
+            const flat = spots.slice(Math.floor(spots.length * 0.35), Math.ceil(spots.length * 0.65));
+            slid = Math.max(slid, Math.max(...flat) - Math.min(...flat));
+            steps++;
+          }
+          spots = [];
         }
       }
-      assert.ok(slid > 0 && slid < 5, `${name} ${gait}: slides ${slid.toFixed(1)}`);
+      assert.ok(steps > 1, `${name} takes steps`);
+      assert.ok(slid < 3, `${name}: a foot slides ${slid.toFixed(1)} px`);
     }
   }
 });

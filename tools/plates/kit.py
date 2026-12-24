@@ -1,4 +1,4 @@
-"""Shared parts for the painted-with-light backgrounds (see make.py): materials, simple shapes, furniture
+"""Shared parts for the loot and prop renders (see loot.py and props.py): materials, simple shapes, furniture
 from art/models, a night city, and rendering. Lengths are meters; z is up and cameras look along +y."""
 import json
 import math
@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-MODELS = os.environ.get('MODELS', '/tmp/glb')  # plain copies of art/models: see unpack.mjs
+MODELS = os.environ.get('MODELS', '/tmp/glb')  # plain (uncompressed) copies of art/models/*.glb
 OUT = os.path.join(ROOT, 'art', 'plates')
 
 

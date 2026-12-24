@@ -2,7 +2,7 @@
 import type { Level } from '../../core/level';
 import type { State } from '../../core/game';
 import { project, TILE_H, TILE_W } from '../iso';
-import { lootPicture } from '../characters';
+import { lootPicture } from '../lootPictures';
 import type { HeistView } from '../view';
 import type { Actor, Frame, Ripple } from './types';
 import { glow } from './shapes';

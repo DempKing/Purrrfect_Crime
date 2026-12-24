@@ -41,31 +41,19 @@ camera at eight turns, with an ink outline, into a sprite strip in `art/sprites/
 Per-model settings (size, wall or floor, which way is the front) are in `tools/bake/catalog.json`; the
 props the game uses, and which district gets what, are listed in `src/render/props.ts`.
 
-Drawn characters (`anim_<name>_idle|a|b.webp`: standing, and the two halves of a stride, facing left) and
-loot pictures (`loot_*.webp`) are prepared by `node tools/prep-art.mjs`: trimmed, scaled,
-with each frame's feet marked, into `art/sprites/chars/` and `art/sprites/loot/`. Which loot gets which
-picture is in `src/render/characters.ts`. Floor and wall textures go to `art/sprites/tex/` at 256 × 256; which
-heist uses which is in `src/render/surfaces.ts`.
+The characters are paintings in the style of the title art (`keyart.webp`). Their side views
+(`anim_<name>_a.webp`, facing left) are cut into pieces that move by `python3 tools/puppets/make.py [name ...]`
+(it needs `pip install opencv-python-headless pillow`), into `art/sprites/puppets/`. The joints and outlines
+are in `tools/puppets/rigs.py`; after changing a painting, check them there.
 
-Every piece of loot has a picture modeled by `tools/plates/loot.py` (see below); one without would get a simple
-drawing made from its name (`src/ui/lootIcons.ts`).
+`node tools/prep-art.mjs` prepares the rest: loot pictures (`loot_*.webp`) into `art/sprites/loot/`, floor and
+wall textures into `art/sprites/tex/` at 256 × 256 (which heist uses which is in `src/render/surfaces.ts`), and
+the paintings for the menus and the story into `art/sprites/pics/`. `node tools/prep-art.mjs pics` does only
+the paintings.
+
+`tools/plates/loot.py` and `tools/plates/props.py` (Blender, `pip install bpy`) model the loot and a few props
+(slot machines, theater seats, kennels) and render them. `python3 tools/puppets/canvases.py` then paints the
+cast into the framed pictures among the loot, from their own paintings.
+
+Every piece of loot without a painted picture gets a simple drawing made from its name (`src/ui/lootIcons.ts`).
 To replace one, upload a picture named as [LOOT_LIST.md](LOOT_LIST.md) says (`loot_<name>.webp` or `.png`).
-
-## Rendered scenes and pictures
-
-`tools/plates/` makes the backgrounds and still pictures with Blender's Python package (`pip install bpy`), from
-simple shapes and the furniture in `art/models/`:
-
-| Command | Makes |
-| --- | --- |
-| `node tools/plates/unpack.mjs art/models /tmp/glb` | Plain copies of the `.glb` models that Blender can open, in `/tmp/glb`. Run it first. |
-| `python tools/plates/make.py [name ...]` | The backgrounds of the title, cutscenes and lair (`art/plates/`), and their cameras (`cameras.json`) |
-| `python tools/plates/landmarks.py [level ...]` | The place on each heist's card (`art/plates/places/`) |
-| `node tools/plates/sitters.mjs /tmp/sitters` then `python tools/plates/paint.py /tmp/sitters /tmp/paintings` | The canvases of the loot paintings, sat for by the cast |
-| `python tools/plates/loot.py [name ...]` | The loot pictures (`art/models/loot_*.webp`) |
-| `python tools/plates/decor.py [name ...]` | Wall pieces and stands in the heists, gadget icons, the game's icon (`art/models/`) |
-| `python tools/plates/props.py [name ...]` | Slot machines, theater seats and kennels, as 8-direction strips (`art/sprites/`) |
-| `node tools/plates/keyart.mjs` | The title scene, large, for the store images |
-
-All take `--preview` for a quick, small render outside the repository (not the `.mjs` ones). After changing loot or
-decor, run `node tools/prep-art.mjs`.

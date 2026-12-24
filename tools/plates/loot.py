@@ -1043,7 +1043,7 @@ def ready(name, height, **k):
 
 # --- Paintings --------------------------------------------------------------------------------------------
 def canvas(name):
-    """A framed picture; paint.py paints them."""
+    """A framed picture: PAINTINGS/<name>.png, or a blank canvas. (tools/puppets/canvases.py adds the cast.)"""
     f = os.path.join(os.environ.get('PAINTINGS', '/tmp/paintings'), name + '.png')
     dark = random.Random(name).random() < 0.4
     frame = wood(0x3A2012) if dark else metal(0xB8883A, 0.42)
@@ -1055,9 +1055,11 @@ def canvas(name):
             blob((sx * w / 2, -0.09, z + sz * h / 2), 0.13, gold(), (1, 0.5, 1))
     m, b = kit._bsdf('canvas')
     t = m.node_tree
-    im = t.nodes.new('ShaderNodeTexImage')
-    im.image = bpy.data.images.load(f)
-    t.links.new(im.outputs[0], b.inputs['Base Color'])
+    b.inputs['Base Color'].default_value = (0.8, 0.77, 0.7, 1)
+    if os.path.exists(f):
+        im = t.nodes.new('ShaderNodeTexImage')
+        im.image = bpy.data.images.load(f)
+        t.links.new(im.outputs[0], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.5
     o = mesh([(-w / 2, -0.02, z - h / 2), (w / 2, -0.02, z - h / 2), (w / 2, -0.02, z + h / 2), (-w / 2, -0.02, z + h / 2)], [(0, 1, 2, 3)], m)
     uv = o.data.uv_layers.new()

@@ -23,14 +23,13 @@ export const CATEGORY_NAMES: Record<LootCategory, string> = {
   artifact: 'Artifacts',
   curiosity: 'Curiosities',
 };
-/** The narrator's portrait. */
-export const narratorFace = () => `<img class="portrait" src="${portrait('narrator')}" alt="">`;
+/** A face for whoever is speaking. */
+export const face = (who: 'narrator' | 'nightclaw') =>
+  `<img class="portrait ${who}" src="${portrait(who)}" alt="">`;
 /** Leo's calling card: white, with his red bow tie. */
 export const CARD_SVG = `<svg viewBox="0 0 120 76" class="card-svg" aria-hidden="true">
-  <rect x="2" y="2" width="116" height="72" rx="6" fill="#f7f4ec" stroke="#c9bfa4" stroke-width="1"/>
-  <path d="M57 32.5 C50 28 43 23.5 37 24 Q34.5 33 37 42 C43 42.5 50 38 57 33.5Z M63 32.5 C70 28 77 23.5 83 24 Q85.5 33 83 42 C77 42.5 70 38 63 33.5Z" fill="#a81a24"/>
-  <path d="M57 32 Q48 30 41 27 M57 34 Q48 36 41 39 M63 32 Q72 30 79 27 M63 34 Q72 36 79 39" fill="none" stroke="#6d0d15" stroke-width="0.9" stroke-linecap="round"/>
-  <rect x="56.5" y="29" width="7" height="8" rx="2.2" fill="#8a121b"/>
+  <rect x="2" y="2" width="116" height="72" rx="6" fill="#f7f4ec" stroke="#1b1b22" stroke-width="2"/>
+  <path d="M40 30 L58 38 L40 46Z M80 30 L62 38 L80 46Z" fill="#d8262f"/><circle cx="60" cy="38" r="4" fill="#a81b22"/>
   <text x="60" y="64" text-anchor="middle" font-family="Georgia, serif" font-size="10" fill="#1b1b22">— L. T. —</text>
 </svg>`;
 /** Plays a screen sound (set by the game with setScreenSound). */

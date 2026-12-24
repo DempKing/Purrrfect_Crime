@@ -525,42 +525,34 @@ far: security cameras, crates and crate stacks, desks, and whatever hangs on the
 
 ### 12.1b Characters and their animation
 
-The characters are live 3D models, built in code (`src/render/models/`) and seen from the game's own camera, so
-they turn smoothly to any angle. They should look like real animals in real clothes, not cartoons: natural
-proportions, heads sculpted from life, eyes that are all iris, muted colors and no outline. `kit.ts` makes soft
-shapes on a skeleton; `anatomy.ts` has the heads, eyes, ears and hands; `tailor.ts` cuts the clothes; `cats.ts` and
-`guards.ts` put the characters together; `pose.ts` works out every joint for each move; and `stage.ts` lights them
-(fur in layers, cloth, leather and metal, by lamplight and moonlight) in one small canvas that the heist draws from.
+Everyone looks the way they do in the title painting (`art/models/keyart.webp`): the same paintings are used in the
+heists, the menus, the story scenes and the store art. Don't replace them with 3D models or another style.
 
-They should move like real bodies, not cartoons. Feet are placed on the floor and the legs bent to reach them
-(`rig.ts`), so a planted foot doesn't slide; the weight shifts from foot to foot and the head stays level. The
-tail, cape, ears and sack are on springs (`follow.ts`). Reactions are small: no bouncing, no jumping on the
-spot. `src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
+In a heist each character is a painting that moves. `tools/puppets/make.py` cuts the side view
+(`art/models/anim_<name>_a.webp`) into a tail, legs, arms and body, paints on what the pieces hide from each other,
+and gives each piece a mesh with joints (listed by hand in `tools/puppets/rigs.py`). `src/render/motion.ts` works out
+where every joint goes, and `src/render/puppet.ts` bends the pieces and draws each character into a small picture.
 
-- **Leo:** a black and white tuxedo cat in a midnight tailcoat, gray waistcoat and dark red bow tie, brass goggles
-  pushed up on his forehead, and a canvas bag that swells as it fills. He turns to face the player when he's idle,
-  and stands on his page in the lair, where you can drag him round.
-- **Guards**, each with their own outline: the watchman (navy uniform, peaked cap, torch), the sleepy one (nightcap,
-  pajamas, cardigan), the captain (white cap, long burgundy greatcoat, mustache), the sniffer dog (a shepherd in a
-  harness) and the Robo-Guard (gunmetal and brass, top hat, one red lens). The planning board's mugshots are the
-  same models.
-- **Rivals and NightClaw:** Luna is a black cat in a belted indigo coat and short cape; Mittens an orange tabby in a
-  leather jacket; Sammy a gray tabby in a hoodie; Professor Paws a calico in a tweed waistcoat with an instrument
-  pack; NightClaw is taller, in leather armor and a long cloak, with a steel mask and claw. Portraits in the menus
-  are taken from the models, and the same models act in the title screen and the cutscenes (12.3).
+They move like real bodies, not cartoons. Feet are placed on the floor first and the legs bent to reach them, so a
+planted foot doesn't slide and the stride follows the distance covered; there's no bouncing or squashing.
+`src/app/walks.ts` gives moves a soft start and stop and rounds their corners, and guards move at once.
 
-Moves blend into each other: breathing, glancing and blinking while they stand; walking (the stride follows the
-distance covered); running (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads
-into the dark; crawling on all fours in the vents; stretching out in a Pounce; climbing to the rafters; ducking
-into a crate; working at a lock with both paws; and paws up when he's caught. Sleeping guards nod, switched-off
-robots hang. Leo's paws match the job: picking, grabbing loot into the sack, smashing, pressing, tossing.
+The paintings show the left side and are mirrored for the right, so nobody turns their back to the camera.
 
-Each one also moves in character (`STYLE`, `manner` and `pastime` in `pose.ts`): the watchman plods behind his torch,
-the sleepy one shuffles and nods, the captain waits with his hands behind his back, the robot walks stiffly, the
-dog walks nose down and sits; Luna sways, Sammy hunches, Professor Paws takes short steps and NightClaw takes long
-ones. Guards start when alarmed, look one way and then the other while searching, and point when they catch Leo. Characters are darker in shadow. Loot with a picture shows it in its case or on its plinth, hops
-into Leo's bag when taken, and appears in the fence's ledger and the report. A device that can't open a second
-3D canvas falls back to the drawn frames (`art/sprites/chars/`).
+- **Leo** has his loot sack, monocle, mask and tails. **Luna, Mittens, Sammy and Professor Paws** are the crew from
+  the title. **NightClaw** is in his blue cape and silver mask.
+- **Guards:** the watchman is a bulldog in navy; the sleepy one shuts his eyes and nods; the captain wears dark red;
+  the sniffer is a dog in a harness; the Robo-Guard is brass with a top hat.
+
+Moves blend into each other: breathing, walking, running (Leo's dashes, searching guards, rivals), creeping when Leo
+heads into the dark, crawling in the vents, stretching out in a Pounce, climbing to the rafters, ducking into a crate,
+leaning in to work a lock, and a paw up when he's caught. Switched-off robots hang their heads. Characters are darker
+in shadow. Loot with a picture shows it in its case or on its plinth, hops into Leo's bag when taken, and appears in
+the fence's ledger and the report.
+
+**The opening and the story scenes** are the same paintings with a camera moving over them (`src/ui/intro.ts`, and
+`narratorScene` in `src/ui/pages/story.ts`). The narrator is the cat in the fedora and mustache; Slick Whiskers, the
+fence, is the raccoon.
 
 ### 12.1c Floors and walls
 
@@ -604,9 +596,8 @@ thirteen hours and a hand going backwards, a pendulum clock), all of different s
 the time. Night windows only go in outside walls.
 
 Every piece of loot shows a picture of itself in its case, on its plinth, in the loot tag, the ledger and the
-report: a painted one where there is one, otherwise a drawing chosen from its name (coins, a framed painting
-with a scene to suit, cut gems in the right color, pearls, crowns, pocket watches, scrolls, fossils,
-figurines in jade, gold or silver...). Paintings uploaded under the names in `art/LOOT_LIST.md` replace them.
+report: each one is modeled and rendered by `tools/plates/loot.py`. Pictures uploaded under the names in
+`art/LOOT_LIST.md` replace them.
 
 **Control boxes.** Every heist with cameras has a CCTV box (a little screen of camera feeds) that shuts them
 off and silences the alarm, and every heist with lasers, motion sensors or Robo-Guards has a power box (a breaker
@@ -676,23 +667,18 @@ wall at both ends), in the heist and on the planning board's floor plan alike.
 
 ### 12.3 Menus and the lair as built
 
-Everything matches the 3D cast: a realistic city at midnight, lit by lamps and a very large moon. Menus and the
-HUD are smoked glass with a hairline of brass, the main button on any screen is brass, and things that exist in
-the story (newspapers, letters, photos, the planning board, the fence's counter) stay paper, felt and wood.
-Lettering is art deco (Limelight for the logo and the big moments, Josefin Sans for headings and buttons) with
-friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it, the colors and panels.
+Everything matches the painted key art: a midnight blue and violet city with lamplight gold. Menus and the
+HUD are dark glass panels with thin edges, the main button on any screen is gold, and things that exist in the
+story (newspapers, letters, polaroids, the planning board, the fence's booth) stay paper, felt and wood.
+Lettering is chunky (Luckiest Guy) with friendly reading type (Nunito) and notes in a marker hand (Patrick
+Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it, the colors and panels.
 
-- **Scenes** (`src/ui/film.ts`, `src/ui/scenes.ts`): the title, the cutscenes and the pictures of the cast are 3D
-  backgrounds rendered ahead with Blender (`tools/plates`, `art/plates`) with the game's own character models
-  drawn live over them through the same camera, lit to match. The opening film, the narrator in his alley, the
-  attic, NightClaw at the top of his tower, the rooftop photo after a heist and the Legendary certificate are
-  all made this way. A slow device draws fewer, smaller frames, then holds still; reduced motion shows a still.
-- **Title:** the whole cast, live, on a rooftop under the moon, with the logo, the line "Sneak in. Steal big. Leave nothing but a calling card.", and a menu: Continue (the game played last), New Game (the first empty slot, or pick one to replace) and Load (the three games, to load or delete). Credits in the bottom left roll up the screen; Settings in the bottom right. Esc closes the credits, the settings and the load panel.
+- **Title:** the crew key art behind the logo, the line "Sneak in. Steal big. Leave nothing but a calling card.", and a menu: Continue (the game played last), New Game (the first empty slot, or pick one to replace) and Load (the three games, to load or delete). Credits in the bottom left roll up the screen; Settings in the bottom right. Esc closes the credits, the settings and the load panel.
 - **HUD:** Leo, the place, how lit he is and his bag in the top left; bag, help, settings, restart and leave as
   icons in the top right; the camera pad on the right edge; the turn, the action points (gold coins) and End
   turn in the bottom right.
-- **Lair:** the hideout behind it, doing better as the lair is fixed up. Heists as cards with a picture of each
-  building at night (one for every level, `tools/plates/landmarks.py`) and its prize, Leo's file, the fence's book, the lair's blueprint, the
+- **Lair:** the painted hideout behind it, doing better as the lair is fixed up. Heists as cards with a painting
+  of each building and its prize, Leo's file, the fence's book, the lair's blueprint, the
   letters and the front pages, each on its own tab.
 - **Planning board** (before a heist): a felt board with a photo of the building (the game draws the actual
   level, from behind Leo), a polaroid of the prize and its value, the floor plan, sticky notes for the plan
@@ -705,8 +691,8 @@ friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/s
 - **In a heist:** loot values pop off the case when Leo takes something ("+$5,200", bigger for the
   centerpiece), a smash says CRASH! and shakes the screen, a lock that needs another go says "click…", and
   the haul in the corner bumps up.
-- **Black market:** Slick Whiskers' counter in a back alley: a raccoon fence in a fedora and waistcoat under a street
-  lamp and a flickering neon sign, every piece in the stash on the counter with a
+- **Black market:** Slick Whiskers' booth in a back alley: a raccoon fence in a fedora and trench coat behind a striped
+  stall under a swinging bulb and a flickering neon sign, every piece in the stash on the counter with a
   string price tag (and its deal: this week's demand, the collector, hot goods). Selling slides it over to
   him with the till's bell and the Catnip popping up; "Sell the lot" does them all in a row.
 - **View cones:** every guard and camera throws a cone on the floor, cast ray by ray so it stops at walls
@@ -725,7 +711,7 @@ friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/s
   news theme and cozy room, a laid-back lair theme on every screen between heists, a heist theme and
   NightClaw's theme that add layers as guards get suspicious and the alarm goes off, and a swinging report
   theme. The pieces crossfade as you move between screens.
-- **Fonts** (bundled through Fontsource): Limelight, Josefin Sans, Nunito, Patrick Hand,
+- **Fonts** (bundled through Fontsource): Luckiest Guy (Apache 2.0), Nunito, Patrick Hand,
   UnifrakturMaguntia (newspaper masthead) (all SIL Open Font License) and Homemade Apple (NightClaw's letters,
   Apache 2.0).
 
@@ -735,7 +721,7 @@ friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/s
 it can have changed (a new turn, a light switched, the camera turned, the zoom settled), at the zoom's
 sharpness and never wider than 4,096 px; highlights, cones and anything animated are drawn live over it.
 View cones cache their rays. Pictures are re-encoded (WebP quality about 80) to keep the single-file build
-small: about 6 MB with every scene, place and piece of loot in it. Animation time steps are capped at 0.2 s, so slow machines keep real time.
+small: 3.5 MB, down from 4.8 MB. Animation time steps are capped at 0.2 s, so slow machines keep real time.
 
 - **Stack:** TypeScript + PixiJS 8 (GPU rendering, which the night lighting, vision cones and camera
   rotation need), packaged with Electron like the studio's other games. **Two builds from one codebase:**

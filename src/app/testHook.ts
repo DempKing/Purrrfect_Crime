@@ -12,7 +12,7 @@ import { sound } from './common';
 import { game, JOBS } from './game';
 import { risk } from './preview';
 import { startHeist } from './turn';
-import { showLair } from './between';
+import { ending, goOn, showLair } from './between';
 import type { LairTab } from '../ui/screens';
 
 /** Puts the test hook on window.__pc. */
@@ -36,6 +36,9 @@ export function installTestHook(): void {
     startHeist: (id: string) => startHeist(JOBS.find((j) => j.id === id)!),
     /** Opens the lair on a tab (for screenshots: set up the profile first). */
     lair: (tab: LairTab = 'heists') => showLair(tab),
+    /** Goes on to whatever comes next in the story, and straight to the ending (for screenshots). */
+    goOn,
+    ending: () => ending({ paper: null } as never),
     levels: JOBS.map((j) => ({ id: j.id, challenge: !!j.challenge, finale: !!j.finale })),
     /** What ending the turn on a tile would bring (once worked out), for the tests. */
     riskAt: (x: number, y: number) => risk.get(key(x, y)),

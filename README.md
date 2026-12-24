@@ -76,8 +76,8 @@ tests/         unit tests (npm test) and the browser playthrough (tests/e2e.mjs)
 
 ## Fonts and music
 
-Fonts: Limelight, Josefin Sans, Nunito, Patrick Hand and UnifrakturMaguntia (SIL Open Font License 1.1), and
-Homemade Apple (Apache License 2.0), bundled from Fontsource. Music: all our own, made live in the game with Web Audio
+Fonts: Nunito, Patrick Hand and UnifrakturMaguntia (SIL Open Font License 1.1), and Luckiest Guy and Homemade
+Apple (Apache License 2.0), bundled from Fontsource. Music: all our own, made live in the game with Web Audio
 (no audio files): `src/menuTheme.ts` (title), `src/introSounds.ts` (the intro), `src/lairTheme.ts` (every screen
 between heists), `src/heistMusic.ts` and `src/finaleTheme.ts` (heists, following the tension) and
 `src/reportTheme.ts` (the heist report).

@@ -3,9 +3,8 @@ import { laserAxis, type LevelDef, parseLevel, the } from '../../core/level';
 import type { Profile } from '../../meta/profile';
 import { type RivalPlan, RIVALS } from '../../core/game';
 import { allLoot } from '../../core/exhibits';
-import { portrait } from '../pictures';
-import { modelImage } from '../../render/models/stage';
-import { charImageUrl, lootPictureUrl } from '../../render/characters';
+import { mugshot, portrait } from '../pictures';
+import { lootPictureUrl } from '../../render/lootPictures';
 import { esc, on, show } from './common';
 
 // The briefing: what the Planning Table knows
@@ -138,13 +137,11 @@ export function briefing(
   const guardCards = level.guards
     .map((g, i) => {
       const kind = g.kind ?? 'watch';
-      const drawn =
-        kind === 'sniffer' ? 'dog' : kind === 'robo' ? 'robot' : kind === 'nightclaw' ? 'nightclaw' : 'guard';
       const route =
         tier >= 3
           ? `Walks a beat of ${g.route.length} stop${g.route.length === 1 ? '' : 's'}.`
           : 'Beat unknown: a better Planning Table would show it.';
-      return `<figure class="mug-card" style="${tilt(i + 3)}"><span class="pin"></span><img src="${modelImage(kind) ?? charImageUrl(drawn)}" alt=""><figcaption><b>${esc(g.name)}</b><span>${GUARD_NOTES[kind]}</span><span class="route">${route}</span></figcaption></figure>`;
+      return `<figure class="mug-card" style="${tilt(i + 3)}"><span class="pin"></span><img src="${mugshot(kind)}" alt=""><figcaption><b>${esc(g.name)}</b><span>${GUARD_NOTES[kind]}</span><span class="route">${route}</span></figcaption></figure>`;
     })
     .join('');
   const el = show(

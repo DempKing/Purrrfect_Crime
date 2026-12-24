@@ -1,6 +1,6 @@
 // Furniture and fixtures: display cases, plinths, safes, desks, crates, ladders and the like.
 import { Graphics, Matrix } from 'pixi.js';
-import { lootPicture } from '../characters';
+import { lootPicture } from '../lootPictures';
 import { project } from '../iso';
 import { lootAt } from '../../core/game';
 import { exhibitAt, tileHash } from '../../core/exhibits';

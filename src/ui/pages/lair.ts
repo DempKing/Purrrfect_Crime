@@ -1,5 +1,4 @@
 // The lair: heists, Leo's skills, the black market, rooms and old papers.
-import { mountLeo } from '../leo3d';
 import { type LevelDef, the } from '../../core/level';
 import {
   type Attribute,
@@ -29,11 +28,9 @@ import {
 import { challengeProgress, hasLetter, LETTERS } from '../../meta/letters';
 import { allLoot } from '../../core/exhibits';
 import { RIVALS } from '../../core/game';
-import { plateUrl } from '../film';
-import { modelImage } from '../../render/models/stage';
-import { hideoutPicture, landmark, portrait } from '../pictures';
+import { hideoutPicture, landmark, portrait, STORY } from '../pictures';
 import { ACHIEVEMENTS } from '../../meta/achievements';
-import { lootPictureUrl } from '../../render/characters';
+import { lootPictureUrl } from '../../render/lootPictures';
 import { MASTHEAD } from '../../meta/newspaper';
 import { CATEGORY_NAMES, catnip, esc, money, on, sfx, show, tilt } from './common';
 import { SEAL_SVG } from './letters';
@@ -143,7 +140,7 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     .join('');
   const leo = `
     <div class="dossier-head">
-      <div class="mugshot leo-3d"><canvas id="leo-3d" width="420" height="500" role="img" aria-label="Leo Tuxedo, in 3D. Drag to turn him."></canvas><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot" hidden><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
+      <div class="mugshot"><img src="${portrait('leo')}" alt="Leo Tuxedo's mugshot"><span class="mug-board">L. TUXEDO · ${String(lvl).padStart(2, '0')}</span></div>
       <dl class="typed facts-sheet">
         <dt>Subject</dt><dd>Leo Tuxedo</dd>
         <dt>Known as</dt><dd>${p.legendary ? 'Legendary' : 'The tuxedo cat'}</dd>
@@ -189,11 +186,11 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
     : `Psst. ${CATEGORY_NAMES[wanted]} are moving this week: I’ll go ${Math.round(DEMAND_BONUS * 100)}% over.${office} Everything else, one Catnip per ten bucks, less my ${100 - Math.round(fenceRate(lvl) * 100)}%.`;
   const market = `
     <div class="booth">
-      <div class="alley" aria-hidden="true" style="background-image:url(${plateUrl('alley')})"></div>
+      <div class="alley" aria-hidden="true" style="--night:url(${STORY.city})"><div class="bulb"><i></i></div><div class="sign">PAWN<span>·</span>NO QUESTIONS</div></div>
       <div class="stall">
-        <div class="sign" aria-hidden="true">PAWN<span>·</span>NO QUESTIONS</div>
+        <div class="awning" aria-hidden="true"></div>
         <div class="fence-row">
-          <div class="fence-guy"><img src="${modelImage('fence', 'bust') ?? ''}" alt="Slick Whiskers, the fence"></div>
+          <div class="fence-guy"><img src="${portrait('fence')}" alt=""></div>
           <div class="speech"><b>Slick Whiskers, the fence</b>${line}</div>
         </div>
         <div class="counter">
@@ -311,10 +308,4 @@ export function lair(p: Profile, cb: LairCallbacks, tab: LairTab = 'heists'): vo
   on(el, '[data-letter]', (e) => cb.onLetter(Number((e.currentTarget as HTMLElement).dataset.letter)));
   on(el, '#lair-quit', cb.onQuit);
   on(el, '#lair-settings', cb.onSettings);
-  const canvas = el.querySelector<HTMLCanvasElement>('#leo-3d');
-  if (canvas && !mountLeo(canvas, 0.6, document.body.classList.contains('reduce-motion'))) {
-    // No 3D here: show his portrait.
-    canvas.hidden = true;
-    el.querySelector<HTMLImageElement>('.leo-3d img')!.hidden = false;
-  }
 }

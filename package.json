@@ -21,8 +21,7 @@
   "devDependencies": {
     "@eslint/js": "9.14.0",
     "@fontsource/homemade-apple": "5.3.0",
-    "@fontsource/josefin-sans": "5.3.1",
-    "@fontsource/limelight": "5.3.1",
+    "@fontsource/luckiest-guy": "5.3.0",
     "@fontsource/nunito": "5.3.0",
     "@fontsource/patrick-hand": "5.3.0",
     "@fontsource/unifrakturmaguntia": "5.3.0",

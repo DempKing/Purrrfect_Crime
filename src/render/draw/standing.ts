@@ -11,13 +11,12 @@ import {
   roboOff,
   type State,
   tileNow,
-  inventoryUsed,
 } from '../../core/game';
 import { tileHash } from '../../core/exhibits';
 import { project } from '../iso';
 import { flat, PILLAR_FLATS } from '../flats';
 import { prop } from '../props';
-import { lootPicture } from '../characters';
+import { lootPicture } from '../lootPictures';
 import type { HeistView } from '../view';
 import type { Actor, Drawable, Frame } from './types';
 import { LOOT_COLORS, RAFTER_Z, STUB_H, WALL_H } from './style';
@@ -278,7 +277,6 @@ export function characterItems(
         drawLeo(view, g, leo, {
           inVent: fr.inVent,
           lift: view.leoLift,
-          load: inventoryUsed(level, s) / Math.max(1, s.perks.spaces),
           mood: s.status === 'caught' ? 'caught' : s.status === 'escaped' ? 'won' : '',
         });
         leo.gait = gait;

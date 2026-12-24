@@ -1,7 +1,7 @@
 # Steam images
 
-Every picture the Steam page needs, at Steam's sizes, made from the title screen's scene (the whole cast
-on a moonlit rooftop) with the logo set as on the title screen. The folders match the sections of the upload
+Every picture the Steam page needs, at Steam's sizes, made from the game's painted key art (the crew on a
+moonlit rooftop) with the logo set as on the title screen. The folders match the sections of the upload
 pages in Steamworks (Store Presence > Graphical Assets, and the Library and Community pages).
 
 | Folder         | File                               | Steamworks slot                 | Size      |
@@ -34,7 +34,6 @@ are Leo's red bow tie (the one on his calling card) in front of a full moon.
 
 After changing the art, re-render them (both use Playwright's Chromium):
 
-- `node tools/plates/keyart.mjs` draws the title scene large, into `art/models/keyart.webp`.
 - `npm run steam:art` redraws everything except the screenshots (`scripts/steam-art.mjs`).
 - `npm run steam:screenshots` builds the game and retakes the screenshots from it, through the browser
   test hook (`scripts/steam-screenshots.mjs`).
