@@ -64,6 +64,7 @@ simple shapes and the furniture in `art/models/`:
 | `node tools/plates/sitters.mjs /tmp/sitters` then `python tools/plates/paint.py /tmp/sitters /tmp/paintings` | The canvases of the loot paintings, sat for by the cast |
 | `python tools/plates/loot.py [name ...]` | The loot pictures (`art/models/loot_*.webp`) |
 | `python tools/plates/decor.py [name ...]` | Wall pieces and stands in the heists, gadget icons, the game's icon (`art/models/`) |
+| `python tools/plates/props.py [name ...]` | Slot machines, theater seats and kennels, as 8-direction strips (`art/sprites/`) |
 | `node tools/plates/keyart.mjs` | The title scene, large, for the store images |
 
 All take `--preview` for a quick, small render outside the repository (not the `.mjs` ones). After changing loot or

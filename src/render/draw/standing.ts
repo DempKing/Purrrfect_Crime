@@ -170,7 +170,7 @@ function fixtureItem(
     const open = s.smashed.includes(k) || (li >= 0 && lootGone(s, li));
     add((g) => safe(view, g, level, x, y, open, s.picks[k] ?? 0, s.perks.safeCracks));
   } else if (t === 'seat')
-    add((g) => (level.def.id === 'l21-casino' ? slotMachine(view, g, x, y) : seat(view, g, x, y)));
+    add((g) => (level.def.id === 'l21-casino' ? slotMachine(view, g, x, y) : seat(view, g, level, x, y)));
   else if (t === 'ladder') add((g) => ladder(view, g, x, y), d + 0.2);
   else if (t === 'wire') add((g) => wire(view, g, level, x, y));
   else if (t === 'glass') add((g) => glass(view, g, level, x, y));
