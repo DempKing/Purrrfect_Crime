@@ -17,18 +17,12 @@ export function callingCard(done: () => void): void {
   );
   setTimeout(done, 1900);
 }
-/** The rooftop photo for the newspaper. */
-function photoSvg(centerpiece: boolean): string {
-  return centerpiece
-    ? `<svg viewBox="0 0 80 56"><rect width="80" height="56" fill="#cfc8b8"/><rect x="28" y="22" width="24" height="30" fill="#efe9da" stroke="#555"/><rect x="24" y="18" width="32" height="6" fill="#e2dccb" stroke="#555"/><rect x="33" y="11" width="14" height="8" fill="#fff" stroke="#222"/><circle cx="40" cy="15" r="2" fill="#a81b22"/></svg>`
-    : `<svg viewBox="0 0 80 56"><rect width="80" height="56" fill="#cfc8b8"/><rect x="20" y="30" width="40" height="22" fill="#8a7a66" stroke="#444"/><path d="M22 30 L22 12 L58 12 L58 30" fill="none" stroke="#666" stroke-dasharray="3 2"/><path d="M30 46 l4 -3 l2 4 M48 48 l3 -4 l3 3" stroke="#bcd" fill="none"/></svg>`;
-}
 /** The morning paper after a heist. */
 export function newspaper(paper: Paper, spin: boolean, done: () => void, button = 'Continue'): void {
   const photos = paper.photos
     .map(
       (p) =>
-        `<figure>${photoSvg(p.centerpiece)}<figcaption><b>${esc(p.name)}</b> · est. ${money(p.value)}<br>${esc(p.caption)}</figcaption></figure>`,
+        `<figure><img src="${lootPictureUrl(p.name)}" alt=""><figcaption><b>${esc(p.name)}</b> · est. ${money(p.value)}<br>${esc(p.caption)}</figcaption></figure>`,
     )
     .join('');
   const el = show(

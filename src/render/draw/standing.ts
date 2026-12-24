@@ -229,7 +229,7 @@ export function droppedLoot(view: HeistView, fr: Frame, level: Level, s: State):
         if (pic) {
           const k = 22 / Math.max(pic.w, pic.h);
           g.setFillStyle({ color: 0xffffff, alpha: 1 });
-          g.texture(pic.tex, pic.tint, c.x - (pic.w * k) / 2, c.y - pic.h * k + 4, pic.w * k, pic.h * k);
+          g.texture(pic.tex, 0xffffff, c.x - (pic.w * k) / 2, c.y - pic.h * k + 4, pic.w * k, pic.h * k);
         } else
           g.poly([c.x, c.y - 9, c.x + 6, c.y - 2, c.x, c.y + 3, c.x - 6, c.y - 2])
             .fill({ color: LOOT_COLORS[dr.li % LOOT_COLORS.length] })

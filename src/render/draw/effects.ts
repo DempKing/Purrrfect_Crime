@@ -98,7 +98,7 @@ function drawLootHops(view: HeistView, fr: Frame, level: Level, leo: Actor): voi
     if (pic)
       fx.setFillStyle({ color: 0xffffff, alpha: 1 }).texture(
         pic.tex,
-        pic.tint,
+        0xffffff,
         sp.x - (pic.w * size) / 2,
         sp.y - (pic.h * size) / 2,
         pic.w * size,

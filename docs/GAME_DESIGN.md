@@ -547,7 +547,7 @@ spot. `src/app/walks.ts` gives moves a soft start and stop and rounds their corn
 - **Rivals and NightClaw:** Luna is a black cat in a belted indigo coat and short cape; Mittens an orange tabby in a
   leather jacket; Sammy a gray tabby in a hoodie; Professor Paws a calico in a tweed waistcoat with an instrument
   pack; NightClaw is taller, in leather armor and a long cloak, with a steel mask and claw. Portraits in the menus
-  are taken from the models; the title art and rooftop scenes are still paintings.
+  are taken from the models, and the same models act in the title screen and the cutscenes (12.3).
 
 Moves blend into each other: breathing, glancing and blinking while they stand; walking (the stride follows the
 distance covered); running (Leo's dashes, searching guards, rivals); creeping on tiptoe when Leo heads
@@ -676,18 +676,23 @@ wall at both ends), in the heist and on the planning board's floor plan alike.
 
 ### 12.3 Menus and the lair as built
 
-Everything matches the painted key art: a midnight blue and violet city with lamplight gold. Menus and the
-HUD are dark glass panels with thin edges, the main button on any screen is gold, and things that exist in the
-story (newspapers, letters, polaroids, the planning board, the fence's booth) stay paper, felt and wood.
-Lettering is chunky (Luckiest Guy) with friendly reading type (Nunito) and notes in a marker hand (Patrick
-Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it, the colors and panels.
+Everything matches the 3D cast: a realistic city at midnight, lit by lamps and a very large moon. Menus and the
+HUD are smoked glass with a hairline of brass, the main button on any screen is brass, and things that exist in
+the story (newspapers, letters, photos, the planning board, the fence's counter) stay paper, felt and wood.
+Lettering is art deco (Limelight for the logo and the big moments, Josefin Sans for headings and buttons) with
+friendly reading type (Nunito) and notes in a marker hand (Patrick Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it, the colors and panels.
 
-- **Title:** the crew key art behind the logo, the line "Sneak in. Steal big. Leave nothing but a calling card.", and a menu: Continue (the game played last), New Game (the first empty slot, or pick one to replace) and Load (the three games, to load or delete). Credits in the bottom left roll up the screen; Settings in the bottom right. Esc closes the credits, the settings and the load panel.
+- **Scenes** (`src/ui/film.ts`, `src/ui/scenes.ts`): the title, the cutscenes and the pictures of the cast are 3D
+  backgrounds rendered ahead with Blender (`tools/plates`, `art/plates`) with the game's own character models
+  drawn live over them through the same camera, lit to match. The opening film, the narrator in his alley, the
+  attic, NightClaw at the top of his tower, the rooftop photo after a heist and the Legendary certificate are
+  all made this way. A slow device draws fewer, smaller frames, then holds still; reduced motion shows a still.
+- **Title:** the whole cast, live, on a rooftop under the moon, with the logo, the line "Sneak in. Steal big. Leave nothing but a calling card.", and a menu: Continue (the game played last), New Game (the first empty slot, or pick one to replace) and Load (the three games, to load or delete). Credits in the bottom left roll up the screen; Settings in the bottom right. Esc closes the credits, the settings and the load panel.
 - **HUD:** Leo, the place, how lit he is and his bag in the top left; bag, help, settings, restart and leave as
   icons in the top right; the camera pad on the right edge; the turn, the action points (gold coins) and End
   turn in the bottom right.
-- **Lair:** the painted hideout behind it, doing better as the lair is fixed up. Heists as cards with a painting
-  of each building and its prize, Leo's file, the fence's book, the lair's blueprint, the
+- **Lair:** the hideout behind it, doing better as the lair is fixed up. Heists as cards with a picture of each
+  building at night (one for every level, `tools/plates/landmarks.py`) and its prize, Leo's file, the fence's book, the lair's blueprint, the
   letters and the front pages, each on its own tab.
 - **Planning board** (before a heist): a felt board with a photo of the building (the game draws the actual
   level, from behind Leo), a polaroid of the prize and its value, the floor plan, sticky notes for the plan
@@ -700,8 +705,8 @@ Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it
 - **In a heist:** loot values pop off the case when Leo takes something ("+$5,200", bigger for the
   centerpiece), a smash says CRASH! and shakes the screen, a lock that needs another go says "click…", and
   the haul in the corner bumps up.
-- **Black market:** Slick Whiskers' booth in a back alley: a raccoon fence in a fedora and trench coat behind a striped
-  stall under a swinging bulb and a flickering neon sign, every piece in the stash on the counter with a
+- **Black market:** Slick Whiskers' counter in a back alley: a raccoon fence in a fedora and waistcoat under a street
+  lamp and a flickering neon sign, every piece in the stash on the counter with a
   string price tag (and its deal: this week's demand, the collector, hot goods). Selling slides it over to
   him with the till's bell and the Catnip popping up; "Sell the lot" does them all in a row.
 - **View cones:** every guard and camera throws a cone on the floor, cast ray by ray so it stops at walls
@@ -720,7 +725,7 @@ Hand). `src/styles.css` holds the layout and `src/midnight.css`, loaded after it
   news theme and cozy room, a laid-back lair theme on every screen between heists, a heist theme and
   NightClaw's theme that add layers as guards get suspicious and the alarm goes off, and a swinging report
   theme. The pieces crossfade as you move between screens.
-- **Fonts** (bundled through Fontsource): Luckiest Guy (Apache 2.0), Nunito, Patrick Hand,
+- **Fonts** (bundled through Fontsource): Limelight, Josefin Sans, Nunito, Patrick Hand,
   UnifrakturMaguntia (newspaper masthead) (all SIL Open Font License) and Homemade Apple (NightClaw's letters,
   Apache 2.0).
 

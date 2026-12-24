@@ -32,40 +32,7 @@ const CHARACTERS = {
 const FRAMES = ['idle', 'a', 'b'];
 /** Pale outline width around characters (0 = none). */
 const RIM = 0;
-/** Loot picture sources (drawn, plus some 3D sprites) and their longest side in game px. */
-const LOOT = {
-  bell: 'loot_bell.webp',
-  bowl: 'loot_bowl.webp',
-  clockwork: 'loot_clock.webp',
-  cream: 'loot_cream.webp',
-  cushion: 'loot_cushion.webp',
-  jelly: 'loot_jelly.webp',
-  map: 'loot_map.webp',
-  mask: 'loot_mask.webp',
-  mice: 'loot_mice.webp',
-  moon: 'loot_moon.webp',
-  perch: 'loot_perch.webp',
-  pharaoh: 'loot_pharaoh.webp',
-  spr_statue: 'spr_statue.webp',
-};
-const MODEL_LOOT = [
-  'mantel_clock_01',
-  'treasure_chest',
-  'marble_bust_01',
-  'horse_statue_01',
-  'gothic_statue',
-  'concrete_cat_statue',
-  'lambis_shell',
-  'tea_set_01',
-  'Ukulele_01',
-  'Lantern_01',
-  'vintage_suitcase',
-  'garden_gnome',
-  'rubber_duck_toy',
-  'strawberry_chocolate_cake',
-  'retro_multimeter',
-  'wicker_basket_02',
-];
+/** The longest side of a loot picture, in game px. */
 const LOOT_SIZE = 40;
 
 const exe = existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
@@ -183,45 +150,9 @@ for (const [name, height] of Object.entries(CHARACTERS)) {
 }
 
 mkdirSync(join(root, 'art/sprites/loot'), { recursive: true });
-const loot = {};
-const pictures = [
-  ...Object.entries(LOOT).map(([key, file]) => ({ key, url: dataUrl(join(src, file)), frame: null })),
-  ...MODEL_LOOT.map((key) => {
-    const m = JSON.parse(readFileSync(join(root, 'art/sprites/manifest.json'), 'utf8'))[key];
-    return { key, url: dataUrl(join(root, 'art/sprites', `${key}.webp`)), frame: m };
-  }),
-];
-for (const p of pictures) {
-  const b = await page.evaluate((u) => window.measure(u), p.url);
-  // A model's strip: measure frame 1 alone.
-  let { x0, y0, x1, y1 } = b;
-  if (p.frame) {
-    const f = p.frame;
-    const fb = await page.evaluate(
-      async ([u, f]) => {
-        const cropped = await window.resize(u, f.w, 0, f.w, f.h, f.w, f.h);
-        return { url: cropped, ...(await window.measure(cropped)) };
-      },
-      [p.url, p.frame],
-    );
-    p.url = fb.url;
-    ({ x0, y0, x1, y1 } = fb);
-  }
-  const sw = x1 - x0 + 1,
-    sh = y1 - y0 + 1;
-  const k = (LOOT_SIZE * SCALE) / Math.max(sw, sh);
-  const w = Math.round(sw * k),
-    h = Math.round(sh * k);
-  save(
-    join(root, 'art/sprites/loot', `${p.key}.webp`),
-    await page.evaluate((a) => window.resize(...a), [p.url, x0, y0, sw, sh, w, h]),
-  );
-  loot[p.key] = { w, h };
-}
 // Loot pictures (art/models/loot_<name>.webp, names in art/LOOT_LIST.md) are found automatically
 // and listed in src/render/lootArt.gen.ts.
-const known = new Set([...Object.values(LOOT), 'loot_litter.webp']); // the litter tray isn't loot here
-const byName = readdirSync(src).filter((f) => /^loot_.+\.(webp|png)$/.test(f) && !known.has(f));
+const byName = readdirSync(src).filter((f) => /^loot_.+\.(webp|png)$/.test(f));
 const named = {};
 for (const file of byName) {
   const key = file.slice(5).replace(/\.(webp|png)$/, '');
@@ -252,7 +183,6 @@ writeFileSync(
     `};\n`,
 );
 console.log(`loot pictures by name: ${byName.length}`);
-console.log(`loot: ${Object.keys(loot).length} pictures`);
 
 // Floor and wall textures: square, scaled to 256 so they stay crisp without shimmering.
 const TEXTURES = [
@@ -300,13 +230,9 @@ console.log(`textures: ${TEXTURES.length}`);
 
 // Illustrations for the menus, scaled to fit their spot: [file, longest side in pixels].
 const PICTURES = [
-  ...['clock', 'moon', 'pearl', 'prism', 'seed'].map((v) => [`win_leo_${v}`, 520]),
-  ...['luna', 'mittens', 'sammy', 'prof'].map((r) => [`win_${r}_moon`, 520]),
   ...['leo', 'luna', 'mittens', 'sammy', 'prof'].map((c) => [`cat_${c}`, 300]),
-  ['legend_leo', 560],
-  ['keyart', 1280],
   ['boss_nightclaw', 420],
-  ...['decoy', 'smoke', 'emp', 'sardine', 'treat'].map((g) => [`g_${g}`, 64]),
+  ...['decoy', 'smoke', 'emp', 'sardine', 'treat'].map((g) => [`g_${g}`, 72]),
   // Flat pieces for the heists: things that hang on walls, and the aquarium's tanks.
   ...['manor', 'museum', 'opera', 'rail', 'toy', 'aquarium', 'fish', 'lair', 'warehouse', 'lab'].map((w) => [
     `wd_${w}`,
@@ -318,48 +244,21 @@ const PICTURES = [
   ['spr_statue', 240],
   ['spr_tree', 260],
   ['spr_shelf', 230],
-  // The lair's room, which fills out as it's fixed up.
-  ['hideout_solo', 1280],
-  ['hideout', 1280],
-  ['hideout_crew', 1280],
-  // The night city behind a heist: stored small, so it's soft and out of focus when it fills the window.
-  ['story_tower', 512],
-  // A landmark for each heist's card (src/ui/pictures.ts).
-  ...[
-    'aquarium',
-    'cafe',
-    'fish',
-    'lab',
-    'lair_bell',
-    'lair_gate',
-    'lair_gears',
-    'lair_hall',
-    'lair_spire',
-    'manor',
-    'museum',
-    'opera',
-    'toy',
-    'warehouse',
-  ].map((l) => [`lm_${l}`, 260]),
-  ['big_museum', 340],
-  ['big_fish', 340],
 ];
 mkdirSync(join(root, 'art/sprites/pics'), { recursive: true });
 for (const [name, size] of PICTURES) {
   const url = dataUrl(join(src, `${name}.webp`));
   const b = await page.evaluate((u) => window.measure(u), url);
-  const k = size / Math.max(b.w, b.h);
+  // The rendered pieces are cropped to themselves; the portraits keep the frame they were painted in.
+  const [x, y, w, h] = /^(wd|spr|g)_/.test(name)
+    ? [b.x0, b.y0, b.x1 - b.x0 + 1, b.y1 - b.y0 + 1]
+    : [0, 0, b.w, b.h];
+  const k = size / Math.max(w, h);
   save(
     join(root, 'art/sprites/pics', `${name}.webp`),
-    await page.evaluate(
-      (a) => window.resize(...a),
-      [url, 0, 0, b.w, b.h, Math.round(b.w * k), Math.round(b.h * k)],
-    ),
+    await page.evaluate((a) => window.resize(...a), [url, x, y, w, h, Math.round(w * k), Math.round(h * k)]),
   );
 }
 console.log(`pictures: ${PICTURES.length}`);
-writeFileSync(
-  join(root, 'art/sprites/chars.json'),
-  JSON.stringify({ scale: SCALE, chars, loot }, null, 1) + '\n',
-);
+writeFileSync(join(root, 'art/sprites/chars.json'), JSON.stringify({ scale: SCALE, chars }, null, 1) + '\n');
 await browser.close();

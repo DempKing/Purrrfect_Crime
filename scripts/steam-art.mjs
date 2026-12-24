@@ -1,4 +1,4 @@
-// Renders every Steam store, library, community and event image from the game's painted key art and its
+// Renders every Steam store, library, community and event image from the game's key art (tools/plates/keyart.mjs) and its
 // logo, at Steam's sizes, into steam-images/ (store/, library/, community/, events/). Run with
 // `npm run steam:art`; it uses Playwright's Chromium. Screenshots are made by scripts/steam-screenshots.mjs.
 import { createRequire } from 'node:module';
@@ -11,25 +11,26 @@ const out = join(root, 'steam-images');
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const dataUrl = (file, type) => `data:${type};base64,${readFileSync(join(root, file)).toString('base64')}`;
-// The crew on the rooftop under the moon (1920x1280).
-const KEYART = { url: dataUrl('art/models/keyart.webp', 'image/webp'), w: 1920, h: 1280 };
-const fonts = `@font-face{font-family:'Luckiest Guy';src:url(${dataUrl('art/models/LuckiestGuy-400.woff2', 'font/woff2')}) format('woff2')}`;
+// The crew on the rooftop under the moon (16:9).
+const KEYART = { url: dataUrl('art/models/keyart.webp', 'image/webp'), w: 2560, h: 1440 };
+const fonts = `@font-face{font-family:'Limelight';src:url(${dataUrl('art/models/Limelight-400.woff2', 'font/woff2')}) format('woff2')}`;
 
 const css = `${fonts}
 html, body { margin: 0; background: transparent; overflow: hidden; }
-.frame { position: relative; overflow: hidden; background: #1a1240; }
+.frame { position: relative; overflow: hidden; background: #0a0d1c; }
 .art { position: absolute; display: block; max-width: none; }
 .blur { filter: blur(28px) brightness(.7) saturate(1.2); }
 .dim { filter: blur(40px) brightness(.4) saturate(1.1); }
 /* A soft dark glow behind the logo, so it reads over the busy painting. */
 .glow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(14, 8, 40, .72), rgba(14, 8, 40, .45) 55%, transparent); }
+  background: radial-gradient(closest-side, rgba(6, 8, 20, .72), rgba(6, 8, 20, .45) 55%, transparent); }
 .shade { position: absolute; inset: 0; }
-/* The logo, as on the title screen: yellow, a dark outline, a dark then a red drop shadow. */
-.logo { position: absolute; margin: 0; transform: translate(-50%, -50%) rotate(-3deg); white-space: nowrap;
-  font: 400 1em/.9 'Luckiest Guy', 'Arial Black', Impact, sans-serif; letter-spacing: .02em; color: #ffd23f;
-  -webkit-text-stroke: .035em #1c1233; paint-order: stroke fill;
-  text-shadow: .05em .05em 0 #1c1233, .09em .09em 0 #ff4d5e; }
+/* The logo, as on the title screen: brass lettering. */
+.logo { position: absolute; margin: 0; transform: translate(-50%, -50%); white-space: nowrap;
+  font: 400 1em/.92 'Limelight', Georgia, serif; letter-spacing: .02em;
+  background: linear-gradient(180deg, #fbeac0 18%, #e2b25d 52%, #a8742c 84%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 .03em .015em rgba(30, 16, 4, .85)) drop-shadow(0 .08em .2em rgba(3, 4, 14, .9)); }
 .logo span { display: block; }
 .logo span + span { margin-left: .6em; }
 .logo.one span { display: inline; }
@@ -60,31 +61,10 @@ function logo(w, h, { x, y, size, oneLine = false, glow = true }) {
 
 /** A gradient darkening one edge (for the logo to sit on). */
 const shade = (dir, amount = 0.75, reach = 45) =>
-  `<div class="shade" style="background:linear-gradient(${dir}, rgba(14,8,40,${amount}), transparent ${reach}%)"></div>`;
+  `<div class="shade" style="background:linear-gradient(${dir}, rgba(6,8,20,${amount}), transparent ${reach}%)"></div>`;
 
-/**
- * The game icon: Leo's red bow tie (the one on his calling card) in front of a full moon, on the night sky.
- * Drawn as vector art, so it stays crisp from 16 to 256 pixels.
- */
-const BOW_TIE = `<svg viewBox="0 0 100 100" width="100%" height="100%" style="position:absolute;inset:0">
-  <defs>
-    <radialGradient id="sky" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a2a8a"/><stop offset="1" stop-color="#140d33"/></radialGradient>
-    <radialGradient id="moon" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#e9dfb8"/></radialGradient>
-    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset=".55" stop-color="#e0263a"/><stop offset="1" stop-color="#a8162a"/></linearGradient>
-  </defs>
-  <rect width="100" height="100" fill="url(#sky)"/>
-  <circle cx="50" cy="50" r="37" fill="#ffd23f" opacity=".18"/>
-  <circle cx="50" cy="50" r="32" fill="url(#moon)"/>
-  <circle cx="38" cy="40" r="4.5" fill="#d9cfa6" opacity=".7"/><circle cx="60" cy="62" r="6" fill="#d9cfa6" opacity=".6"/><circle cx="63" cy="38" r="2.6" fill="#d9cfa6" opacity=".7"/>
-  <g stroke="#1c1233" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M47 50 L15 31 Q9 28 9 35 L9 65 Q9 72 15 69 Z" fill="url(#wing)"/>
-    <path d="M53 50 L85 31 Q91 28 91 35 L91 65 Q91 72 85 69 Z" fill="url(#wing)"/>
-    <path d="M44 50 L22 41 M44 50 L22 59 M56 50 L78 41 M56 50 L78 59" fill="none" stroke="#8e1022" stroke-width="2.4"/>
-    <rect x="40.5" y="39.5" width="19" height="21" rx="5.5" fill="#c41d31"/>
-  </g>
-  <path d="M15 36 L33 45" stroke="#ffb3b0" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
-  <path d="M44 44 q6 -2 12 0" stroke="#ff8a8f" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-</svg>`;
+/** The game icon: Leo's red bow tie (the one on his calling card) in front of the full moon. */
+const BOW_TIE = `<img src="${dataUrl('art/models/icon.webp', 'image/webp')}" style="position:absolute;inset:0;width:100%;height:100%">`;
 
 const ART = [
   {
@@ -92,7 +72,7 @@ const ART = [
     w: 920,
     h: 430,
     body: (w, h) =>
-      crop(w, h, { cx: 0.5, cy: 0.5, cw: 1 }) +
+      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
       shade('to top', 0.8, 50) +
       logo(w, h, { x: 0.5, y: 0.78, size: 0.2, oneLine: true }),
   },
@@ -110,7 +90,7 @@ const ART = [
     w: 1232,
     h: 706,
     body: (w, h) =>
-      crop(w, h, { cx: 0.5, cy: 0.5, cw: 1 }) +
+      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
       shade('to top', 0.85, 45) +
       logo(w, h, { x: 0.5, y: 0.8, size: 0.15, oneLine: true }),
   },
@@ -119,7 +99,7 @@ const ART = [
     w: 748,
     h: 896,
     body: (w, h) =>
-      crop(w, h, { cx: 0.3, cy: 0.5, cw: 0.556 }) +
+      crop(w, h, { cx: 0.56, cy: 0.5, cw: 0.468 }) +
       shade('to top', 0.85, 45) +
       logo(w, h, { x: 0.5, y: 0.8, size: 0.12 }),
   },
@@ -135,7 +115,7 @@ const ART = [
     w: 600,
     h: 900,
     body: (w, h) =>
-      crop(w, h, { cx: 0.25, cy: 0.5, cw: 0.444 }) +
+      crop(w, h, { cx: 0.55, cy: 0.5, cw: 0.374 }) +
       shade('to top', 0.85, 45) +
       logo(w, h, { x: 0.5, y: 0.82, size: 0.105 }),
   },
@@ -144,7 +124,7 @@ const ART = [
     w: 920,
     h: 430,
     body: (w, h) =>
-      crop(w, h, { cx: 0.5, cy: 0.5, cw: 1 }) +
+      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
       shade('to top', 0.8, 50) +
       logo(w, h, { x: 0.5, y: 0.78, size: 0.2, oneLine: true }),
   },
@@ -156,7 +136,7 @@ const ART = [
     h: 1240,
     body: (w, h) =>
       crop(w, h, { cx: 0.5, cy: 0.45, cw: 1 }, 'dim') +
-      `<div style="position:absolute;left:${(w - 2580) / 2}px;top:0;width:2580px;height:${h}px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)">${crop(2580, h, { cx: 0.5, cy: 0.55, cw: 1 })}</div>`,
+      `<div style="position:absolute;left:${(w - 2580) / 2}px;top:0;width:2580px;height:${h}px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)">${crop(2580, h, { cx: 0.54, cy: 0.42, cw: 0.92 })}</div>`,
   },
   {
     file: 'library/library_logo.png',
@@ -170,7 +150,7 @@ const ART = [
     w: 800,
     h: 450,
     body: (w, h) =>
-      crop(w, h, { cx: 0.5, cy: 0.5, cw: 1 }) +
+      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
       shade('to top', 0.85, 45) +
       logo(w, h, { x: 0.5, y: 0.8, size: 0.15, oneLine: true }),
   },
@@ -179,7 +159,7 @@ const ART = [
     w: 1920,
     h: 622,
     body: (w, h) =>
-      crop(w, h, { cx: 0.5, cy: 0.5, cw: 1 }) +
+      crop(w, h, { cx: 0.57, cy: 0.42, cw: 0.84 }) +
       shade('to top', 0.85, 50) +
       logo(w, h, { x: 0.5, y: 0.84, size: 0.15, oneLine: true }),
   },

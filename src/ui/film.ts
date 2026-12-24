@@ -5,6 +5,7 @@ import cameras from '../../art/plates/cameras.json';
 import { type Actor, drawCast, INDOORS, type Lens, type Light, stageReady } from '../render/models/stage';
 import alley from '../../art/plates/alley.webp';
 import belfry from '../../art/plates/belfry.webp';
+import citymap from '../../art/plates/citymap.webp';
 import den1 from '../../art/plates/den1.webp';
 import den2 from '../../art/plates/den2.webp';
 import den3 from '../../art/plates/den3.webp';
@@ -18,6 +19,7 @@ export type PlateName = keyof typeof cameras;
 const PLATES: Record<PlateName, string> = {
   alley,
   belfry,
+  citymap,
   den1,
   den2,
   den3,

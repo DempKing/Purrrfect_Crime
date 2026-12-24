@@ -317,6 +317,103 @@ def belfry():
     render('belfry', 1600, 900, 120, 0.5, scale=SCALE)
 
 
+def citymap():
+    """The city from straight above at night, under the map where Leo buys his lair (src/ui/pages/citymap.ts).
+    One meter here is ten units of that map, so the two line up."""
+    reset()
+    sky(0x24305E, 0x0A0E26)
+    at = lambda x, y: ((x - 300) / 10, (190 - y) / 10)
+    rnd = random.Random(12)
+    box((0, 0, -0.5), (90, 60, 0.5), mat(0x3A3A46, 0.45, bump=0.08, scale=3))
+    walls = [mat(c, 0.85, vary=0.3, scale=2) for c in (0x6E4A3C, 0x7C7264, 0x58505A, 0x6A6E78)]
+    roofs = [mat(c, 0.7, vary=0.35, scale=3, bump=0.1) for c in (0x39404F, 0x5C3A30, 0x4A4650, 0x2F3A3C)]
+    grass, stone = mat(0x31472F, 0.95, scale=4, vary=0.4), mat(0x9A927F, 0.7, scale=3)
+    leaves = [mat(c, 0.9, scale=5, vary=0.5, bump=0.4) for c in (0x3C5A34, 0x2C4A34)]
+
+    def house(x, y, w, d, h, style):
+        box((x, y, 0), (w, d, h), rnd.choice(walls))
+        r = rnd.choice(roofs)
+        if style == 'gable':
+            up, a, b = h + min(w, d) * 0.4, w / 2 + 0.06, d / 2 + 0.06
+            pts = [(x - a, y - b, h), (x + a, y - b, h), (x + a, y + b, h), (x - a, y + b, h)]
+            long = [(x - a, y, up), (x + a, y, up)] if w > d else [(x, y - b, up), (x, y + b, up)]
+            mesh(pts + long, [(0, 1, 5, 4), (2, 3, 4, 5), (1, 2, 5), (3, 0, 4)] if w > d else [(1, 2, 5, 4), (3, 0, 4, 5), (0, 1, 4), (2, 3, 5)], r)
+            box((x + w * 0.25, y + d * 0.2, h), (0.16, 0.16, up - h + 0.1), walls[0])
+        else:
+            box((x, y, h), (w * 0.9, d * 0.9, 0.04), r)
+            for k in range(2):
+                box((x + rnd.uniform(-0.3, 0.3) * w, y + rnd.uniform(-0.3, 0.3) * d, h), (w * 0.2, d * 0.16, 0.25), rnd.choice(roofs))
+            if rnd.random() < 0.3:
+                box((x + rnd.uniform(-0.2, 0.2) * w, y, h + 0.03), (w * 0.24, d * 0.14, 0.1), glow(0xFFB45E, 1.0))
+
+    def lots(x, y, c, r):
+        nx, ny = 4, 3
+        tall = 3.4 if c > 3 and r == 2 else 1.9 if c > 3 else 1.3 if c > 1 else 1.0
+        for i in range(nx):
+            for j in range(ny):
+                if (i in (1, 2) and j == 1) and rnd.random() < 0.7:  # a yard in the middle
+                    ball((*at(x + 78 * (i + 0.5) / nx, y + 37), 0.2), 0.4, rnd.choice(leaves))
+                    continue
+                w, d = 7.8 / nx - rnd.uniform(0.05, 0.3), 7.4 / ny - rnd.uniform(0.05, 0.4)
+                house(*at(x + 78 * (i + 0.5) / nx, y + 74 * (j + 0.5) / ny), w, d, tall * rnd.uniform(0.6, 1.5), 'gable' if c < 2 and rnd.random() < 0.75 else 'flat')
+
+    for r in range(3):
+        for c in range(6):
+            x, y = 24 + c * 94, 30 + r * 92
+            mx, my = at(x + 39, y + 37)
+            box((mx, my, 0), (8.1, 7.7, 0.06), mat(0x5E5B60, 0.7, scale=4))
+            if (c, r) == (1, 0):  # the Corner Gallery: skylights
+                box((mx, my, 0), (6.4, 5.6, 1.7), stone, 0.05)
+                box((mx, my, 1.7), (5.8, 5.0, 0.06), roofs[0])
+                for k in range(3):
+                    box((mx - 1.8 + k * 1.8, my, 1.7), (1.1, 3.4, 0.2), glow(0xFFB45E, 0.7))
+            elif (c, r) == (2, 1):  # the City Museum: a dome and two wings
+                box((mx, my, 0), (7.4, 3.2, 1.6), stone, 0.05)
+                box((mx, my, 0), (3.2, 6.4, 1.8), stone, 0.05)
+                cyl((mx, my, 1.8), 1.5, 0.5, stone)
+                ball((mx, my, 2.3), 1.35, mat(0x4E8A7C, 0.45, 0.4, vary=0.3))
+                ball((mx, my, 3.6), 0.16, glow(0xFFE2A8, 2))
+            elif (c, r) == (4, 1):  # the park
+                box((mx, my, 0), (8.0, 7.6, 0.1), grass)
+                cyl((mx + 0.4, my - 0.6, 0.1), 1.3, 0.03, mat(0x16283A, 0.08))
+                for k in range(34):
+                    a, q = rnd.random() * math.tau, rnd.uniform(1.9, 3.6)
+                    ball((mx + math.cos(a) * q, my + math.sin(a) * q * 0.92, 0.35), rnd.uniform(0.3, 0.62), rnd.choice(leaves))
+            elif (c, r) == (0, 2):  # the abandoned building: dark, with a hole in its roof
+                dark = mat(0x4A3A34, 0.95, scale=3, vary=0.5)
+                box((mx, my, 0), (6.2, 5.4, 2.0), dark)
+                box((mx, my, 2.0), (6.4, 5.6, 0.1), mat(0x3A3230, 0.95, scale=2, vary=0.6, bump=0.3))
+                cyl((mx + 1.2, my + 0.6, 2.09), 0.9, 0.02, mat(0x050507, 1), n=7)
+                box((mx - 2, my + 1.5, 2.1), (0.6, 0.6, 0.9), walls[0])
+                for k in range(5):
+                    box((mx + 0.6 + k * 0.3, my + 0.5, 2.11), (0.07, 2.0, 0.05), walls[0], rot=0.1 * k)
+                light('SPOT', (mx - 1, my - 1, 16), 0xFFB765, 9000, 0.6, to=(mx, my, 0), spot=0.62, blend=0.7)
+            else:
+                lots(x, y, c, r)
+            for sx, sy in ((-7, -7), (39, -7), (-7, 37)):  # street lamps
+                q = at(x + sx, y + sy)
+                ball((*q, 0.75), 0.09, glow(0xFFC27A, 9))
+                light('POINT', (*q, 1.0), 0xFF9E4A, 150, 0.12)
+    # The river along the bottom, and its two bridges.
+    bank = [(-5, 330), (60, 319), (130, 322), (200, 337), (260, 341), (320, 336), (400, 326), (470, 329), (530, 336), (605, 329)]
+    pts = [(*at(x, y), 0.05) for x, y in bank] + [(*at(605, 420), 0.05), (*at(-5, 420), 0.05)]
+    mesh(pts, [tuple(range(len(pts)))[::-1]], mat(0x14283E, 0.12, bump=0.25, scale=2.2, vary=0.3))
+    for (xa, ya), (xb, yb) in zip(bank, bank[1:]):
+        a, b = at(xa, ya), at(xb, yb)
+        box(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0), (math.dist(a, b) + 0.1, 0.3, 0.3), stone, rot=math.atan2(b[1] - a[1], b[0] - a[0]))
+    for bx in (205, 487):
+        q = at(bx, 362)
+        box((q[0], q[1], 0.3), (1.5, 8.4, 0.2), mat(0x6A665E, 0.7))
+        for k in range(4):
+            for sx in (-0.65, 0.65):
+                p = (q[0] + sx, q[1] + 2.8 - k * 1.7)
+                ball((*p, 0.8), 0.07, glow(0xFFD59A, 8))
+            light('POINT', (q[0], q[1] + 2.8 - k * 1.7, 1.2), 0xFFA95A, 70, 0.1)
+    light('SUN', (-30, 40, 40), 0x8FA6FF, 4.5, 0.03, to=(0, 0, 0))
+    camera((0, 0, 72), (0, 0.0001, 0), math.degrees(2 * math.atan(19 / 72)))
+    render('citymap', 1500, 950, 80, 0.6, scale=SCALE)
+
+
 def _bsdf_public():
     import kit
 

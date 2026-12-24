@@ -847,10 +847,14 @@ body.meta #alarm {
 .photos figure {
   margin: 0;
 }
-.photos svg {
+.photos img {
   width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 10px;
+  object-fit: contain;
   display: block;
-  filter: grayscale(1) contrast(1.2);
+  background: radial-gradient(circle at 50% 40%, #b9b2a0, #6d675a);
+  filter: grayscale(1) contrast(1.15);
   border: 1px solid #1d1a14;
 }
 .photos figcaption {
@@ -947,78 +951,61 @@ body.meta #alarm {
 }
 .map-svg {
   width: 100%;
-  box-shadow: 0 8px 26px rgba(4, 5, 14, 0.45);
-  transform: rotate(0.6deg);
-}
-.map-svg .map-paper {
-  fill: #ece1c3;
-}
-.map-svg .river {
-  fill: #9db3c4;
-}
-.map-svg .block {
-  fill: #ddcfaa;
-  stroke: #b39f73;
-  stroke-width: 1.5;
-}
-.map-svg .park rect {
-  fill: #b9c79a;
-  stroke: #8c9c6d;
-  stroke-width: 1.5;
-}
-.map-svg .park circle {
-  fill: #8fa36a;
-}
-.map-svg .district {
-  fill: #3b3326;
-  font: 600 13px var(--poster);
-  letter-spacing: 0.3em;
-  text-anchor: middle;
-}
-.map-svg .street {
-  fill: #5b5240;
-  font: 400 9px var(--type);
-  letter-spacing: 0.2em;
-  text-anchor: middle;
-}
-.map-svg .landmark rect {
-  fill: #c9b88c;
-  stroke: #7d6a45;
-  stroke-width: 1.5;
+  border: 1px solid var(--edge, #c9a45a);
+  border-radius: 6px;
+  box-shadow: 0 18px 50px rgba(2, 3, 12, 0.7);
 }
 .map-svg text {
-  fill: #2b2519;
-  font: 400 9.5px var(--type);
+  fill: #f2e6c8;
+  font: 600 9.5px var(--display);
   text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(8, 9, 22, 0.75);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.map-svg .district {
+  fill: #ecc67c;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+}
+.map-svg .street {
+  fill: #c4cbe6;
+  font-size: 8px;
+  letter-spacing: 0.24em;
 }
 .map-svg .for-sale {
   cursor: pointer;
 }
 .map-svg .for-sale rect {
-  fill: #a8916b;
-  stroke: #6b5530;
-  stroke-width: 2;
+  fill: rgba(255, 196, 110, 0.12);
+  stroke: #ffd38a;
+  stroke-width: 1.5;
 }
 .map-svg .marker {
   fill: none;
-  stroke: #c3261c;
-  stroke-width: 3.5;
+  stroke: #ff5a4a;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-dasharray: 420;
   animation: draw 1.4s ease-out 0.3s both;
 }
-.map-svg .marker.thin {
-  stroke-width: 2;
+.map-svg .tag rect {
+  fill: rgba(10, 12, 26, 0.88);
+  stroke: rgba(236, 198, 124, 0.55);
 }
-.map-svg .scribble {
-  fill: #c3261c;
-  font: 400 13px var(--hand);
+.map-svg .tag text {
+  font-size: 11px;
   text-anchor: start;
+  stroke: none;
+}
+.map-svg .tag .price {
+  fill: #ecc67c;
 }
 .map-svg .compass {
   fill: none;
-  stroke: #3b3326;
-  stroke-width: 2;
+  stroke: #ecc67c;
+  stroke-width: 1.5;
 }
 @keyframes draw {
   from {
@@ -1057,7 +1044,7 @@ body.meta #alarm {
   transform: rotate(-3deg);
   flex: none;
 }
-.polaroid svg {
+.polaroid img {
   width: 150px;
   display: block;
 }
@@ -3452,36 +3439,6 @@ table.stash .hand {
   inset: 0;
   pointer-events: none;
 }
-.bulb {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 2px;
-  height: 46px;
-  background: #1c1233;
-  transform-origin: top;
-  animation: swing 4s ease-in-out infinite;
-}
-.bulb i {
-  position: absolute;
-  bottom: -14px;
-  left: -9px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #fff3b0;
-  border: 3px solid #1c1233;
-  box-shadow: 0 0 30px 12px rgba(255, 226, 140, 0.55);
-}
-@keyframes swing {
-  0%,
-  100% {
-    transform: rotate(-6deg);
-  }
-  50% {
-    transform: rotate(6deg);
-  }
-}
 .sign {
   position: absolute;
   top: 18px;
@@ -3530,61 +3487,6 @@ table.stash .hand {
   border: var(--outline);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 8px 26px rgba(4, 5, 14, 0.45);
-}
-.awning {
-  position: absolute;
-  left: -16px;
-  right: -16px;
-  top: -46px;
-  height: 50px;
-  background: repeating-linear-gradient(90deg, #ff4d5e 0 44px, #fff3d6 44px 88px);
-  border: var(--outline);
-  border-radius: 10px 10px 0 0;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% 70%,
-    97.5% 100%,
-    95% 70%,
-    92.5% 100%,
-    90% 70%,
-    87.5% 100%,
-    85% 70%,
-    82.5% 100%,
-    80% 70%,
-    77.5% 100%,
-    75% 70%,
-    72.5% 100%,
-    70% 70%,
-    67.5% 100%,
-    65% 70%,
-    62.5% 100%,
-    60% 70%,
-    57.5% 100%,
-    55% 70%,
-    52.5% 100%,
-    50% 70%,
-    47.5% 100%,
-    45% 70%,
-    42.5% 100%,
-    40% 70%,
-    37.5% 100%,
-    35% 70%,
-    32.5% 100%,
-    30% 70%,
-    27.5% 100%,
-    25% 70%,
-    22.5% 100%,
-    20% 70%,
-    17.5% 100%,
-    15% 70%,
-    12.5% 100%,
-    10% 70%,
-    7.5% 100%,
-    5% 70%,
-    2.5% 100%,
-    0 70%
-  );
 }
 .fence-row {
   display: flex;
@@ -4120,7 +4022,7 @@ body.reduce-motion .credits.rolling .roll {
   .slot {
     width: 100%;
   }
-  .polaroid svg {
+  .polaroid img {
     width: 96px;
   }
   .lair-id .badge.legend {
@@ -4372,7 +4274,7 @@ body.reduce-motion *::after {
 }
 .map-svg .for-sale:hover rect,
 .map-svg .for-sale:focus rect {
-  fill: #b89f75;
+  fill: rgba(255, 196, 110, 0.3);
 }
 
 /* A controller's focus: the button the D-pad has landed on. */

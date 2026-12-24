@@ -145,6 +145,7 @@ export function playLockpick(r: LockpickRound): Promise<LockpickResult> {
     const C = 420;
     const R = 330;
     const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
+    const face = lockFace(C, R);
     function draw() {
       shownAngle = angle;
       ctx.clearRect(0, 0, 840, 840);
@@ -161,80 +162,48 @@ export function playLockpick(r: LockpickRound): Promise<LockpickResult> {
           ctx.stroke();
         }
 
-      // Brass face with a dark rim.
-      const face = ctx.createRadialGradient(C - 90, C - 110, 40, C, C, R);
-      face.addColorStop(0, '#f7d98d');
-      face.addColorStop(0.55, '#d1a24d');
-      face.addColorStop(1, '#8a6224');
-      ctx.beginPath();
-      ctx.arc(C, C, R + 18, 0, Math.PI * 2);
-      ctx.fillStyle = '#1c1233';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(C, C, R, 0, Math.PI * 2);
-      ctx.fillStyle = face;
-      ctx.fill();
+      // The face never changes, so it's painted once.
+      ctx.drawImage(face, 0, 0);
 
-      // Tick marks every 10 degrees, longer every 30.
-      for (let d = 0; d < 360; d += 10) {
-        const a = rad(d);
-        const r0 = R - (d % 30 === 0 ? 42 : 26);
-        ctx.beginPath();
-        ctx.moveTo(C + Math.cos(a) * r0, C + Math.sin(a) * r0);
-        ctx.lineTo(C + Math.cos(a) * (R - 10), C + Math.sin(a) * (R - 10));
-        ctx.strokeStyle = 'rgba(28, 18, 51, 0.55)';
-        ctx.lineWidth = d % 30 === 0 ? 6 : 3;
-        ctx.stroke();
-      }
-
-      // The gold notch (green flash on a hit).
+      // The notch: a lit slot cut into the ring (green on a hit).
       const a0 = rad(target - feel.notch / 2);
       const a1 = rad(target + feel.notch / 2);
+      const lit = result === 'hit' ? '#7fe0a4' : '#ffdf8e';
       ctx.beginPath();
-      ctx.arc(C, C, R - 30, a0, a1);
-      ctx.strokeStyle = '#1c1233';
-      ctx.lineWidth = 58;
+      ctx.arc(C, C, R - 32, a0, a1);
+      ctx.strokeStyle = '#140d06';
+      ctx.lineWidth = 56;
       ctx.stroke();
+      ctx.save();
+      ctx.shadowColor = lit;
+      ctx.shadowBlur = 26;
       ctx.beginPath();
-      ctx.arc(C, C, R - 30, a0, a1);
-      ctx.strokeStyle = result === 'hit' ? '#5fd38d' : '#ffe27a';
-      ctx.lineWidth = 46 + (result === 'hit' ? Math.min(1, resultT / 0.3) * 20 : 0);
+      ctx.arc(C, C, R - 32, a0 + 0.012, a1 - 0.012);
+      ctx.strokeStyle = lit;
+      ctx.lineWidth = 42 + (result === 'hit' ? Math.min(1, resultT / 0.3) * 16 : 0);
       ctx.stroke();
-
-      // The keyhole.
-      ctx.beginPath();
-      ctx.arc(C, C, 112, 0, Math.PI * 2);
-      ctx.fillStyle = '#3a2a14';
-      ctx.fill();
-      ctx.fillStyle = '#0a0c18';
-      ctx.beginPath();
-      ctx.arc(C, C - 22, 34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(C - 20, C - 4);
-      ctx.lineTo(C + 20, C - 4);
-      ctx.lineTo(C + 30, C + 70);
-      ctx.lineTo(C - 30, C + 70);
-      ctx.closePath();
-      ctx.fill();
+      ctx.restore();
 
       // The pick: a steel bar from the keyhole to the rim, with a hooked tip.
       ctx.save();
       ctx.translate(C, C);
       ctx.rotate(rad(angle));
       ctx.lineCap = 'round';
-      for (const [color, width] of [
-        ['#1c1233', 22],
-        [result === 'hit' ? '#5fd38d' : result === 'slip' ? '#e0314b' : '#e8edf5', 11],
-      ] as const) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(20, 0);
-        ctx.lineTo(R - 24, 0);
-        ctx.lineTo(R - 24, -26);
-        ctx.stroke();
-      }
+      ctx.lineJoin = 'round';
+      const steel = ctx.createLinearGradient(0, -8, 0, 8);
+      steel.addColorStop(0, '#f6f8fb');
+      steel.addColorStop(0.45, '#aab2be');
+      steel.addColorStop(1, '#5a616d');
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 8;
+      ctx.strokeStyle = result === 'hit' ? '#7fe0a4' : result === 'slip' ? '#e0314b' : steel;
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      ctx.moveTo(20, 0);
+      ctx.lineTo(R - 24, 0);
+      ctx.lineTo(R - 18, -22);
+      ctx.stroke();
       ctx.restore();
 
       // Pins below the keyhole: green once set (this round's included, on a hit).
@@ -244,13 +213,18 @@ export function playLockpick(r: LockpickRound): Promise<LockpickResult> {
       const total = r.pinsNeeded * w + (r.pinsNeeded - 1) * gap;
       for (let i = 0; i < r.pinsNeeded; i++) {
         const x = C - total / 2 + i * (w + gap);
-        ctx.fillStyle = '#1c1233';
+        ctx.fillStyle = 'rgba(10, 7, 4, 0.8)';
         ctx.beginPath();
-        ctx.roundRect(x - 4, C + 146, w + 8, 46, 12);
+        ctx.roundRect(x - 3, C + 147, w + 6, 44, 6);
         ctx.fill();
-        ctx.fillStyle = i < done ? '#5fd38d' : '#3d3560';
+        const pin = ctx.createLinearGradient(x, 0, x + w, 0);
+        const [edge, shine] = i < done ? ['#2f8a58', '#a5f0c2'] : ['#2a2620', '#5c554a'];
+        pin.addColorStop(0, edge);
+        pin.addColorStop(0.35, shine);
+        pin.addColorStop(1, edge);
+        ctx.fillStyle = pin;
         ctx.beginPath();
-        ctx.roundRect(x, C + 150, w, 38, 9);
+        ctx.roundRect(x, C + 150, w, 38, 4);
         ctx.fill();
       }
     }
@@ -278,4 +252,81 @@ export function playLockpick(r: LockpickRound): Promise<LockpickResult> {
     draw();
     requestAnimationFrame(frame);
   });
+}
+
+/** The front of the lock: a steel bezel, a brushed brass ring with engraved ticks, and the keyhole. */
+function lockFace(C: number, R: number): HTMLCanvasElement {
+  const el = document.createElement('canvas');
+  el.width = el.height = C * 2;
+  const g = el.getContext('2d')!;
+  const disc = (r: number, fill: string | CanvasGradient) => {
+    g.beginPath();
+    g.arc(C, C, r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+  };
+  /** Metal turned on a lathe: light catches it in bands that sweep around the middle. */
+  const turned = (light: string, mid: string, dark: string) => {
+    const c = g.createConicGradient(-2.4, C, C);
+    [light, mid, dark, mid, light, dark, mid, dark, mid, light].forEach((color, i) =>
+      c.addColorStop(i / 9, color),
+    );
+    return c;
+  };
+  const down = (top: string, bottom: string, r: number) => {
+    const l = g.createLinearGradient(0, C - r, 0, C + r);
+    l.addColorStop(0, top);
+    l.addColorStop(1, bottom);
+    return l;
+  };
+  g.save();
+  g.shadowColor = 'rgba(0, 0, 0, 0.7)';
+  g.shadowBlur = 40;
+  g.shadowOffsetY = 14;
+  disc(R + 20, '#0b0a0c');
+  g.restore();
+  disc(R + 20, down('#d9dde3', '#2c2f36', R + 20));
+  disc(R + 12, down('#33363d', '#8f959f', R + 12));
+  disc(R + 2, '#120c06');
+  disc(R, turned('#e6c987', '#b48d4b', '#80602c'));
+
+  // The fine rings the brush left.
+  for (let r = 118; r < R - 2; r += 3) {
+    g.beginPath();
+    g.arc(C, C, r, 0, Math.PI * 2);
+    g.strokeStyle = r % 2 ? 'rgba(255, 240, 200, 0.07)' : 'rgba(40, 24, 6, 0.1)';
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  // Engraved ticks every 10 degrees, longer every 30: a dark cut with a bright lower lip.
+  for (let d = 0; d < 360; d += 10) {
+    const a = (d * Math.PI) / 180;
+    const r0 = R - (d % 30 === 0 ? 48 : 30);
+    for (const [shift, color] of [
+      [1.6, 'rgba(255, 236, 190, 0.5)'],
+      [0, 'rgba(34, 20, 6, 0.85)'],
+    ] as const) {
+      g.beginPath();
+      g.moveTo(C + Math.cos(a) * r0, C + Math.sin(a) * r0 + shift);
+      g.lineTo(C + Math.cos(a) * (R - 12), C + Math.sin(a) * (R - 12) + shift);
+      g.strokeStyle = color;
+      g.lineWidth = d % 30 === 0 ? 4.5 : 2.2;
+      g.stroke();
+    }
+  }
+  // A groove, then the plug with its keyhole.
+  disc(122, down('#2a1b08', '#f0d79a', 122));
+  disc(116, '#150d05');
+  disc(112, turned('#c9a764', '#8f6d36', '#5b421d'));
+  g.fillStyle = 'rgba(255, 232, 180, 0.45)';
+  g.beginPath();
+  g.arc(C, C - 19, 37, 0, Math.PI * 2);
+  g.rect(C - 18, C + 6, 36, 70);
+  g.fill();
+  g.fillStyle = '#060505';
+  g.beginPath();
+  g.arc(C, C - 22, 36, 0, Math.PI * 2);
+  g.rect(C - 17, C, 34, 72);
+  g.fill();
+  return el;
 }

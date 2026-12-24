@@ -142,10 +142,3 @@ export function exhibitLoot(def: LevelDef): LootDef[] {
 export function allLoot(def: LevelDef): LootDef[] {
   return [...def.loot, ...exhibitLoot(def)];
 }
-
-/** Which picture each exhibit's loot uses: the model's (or flat picture's) own name. */
-export const EXHIBIT_PICTURES: Record<string, string> = Object.fromEntries(
-  [BUST, HORSE, MANTEL, CAT_IDOL, CONCH, LANTERN, CHEST, CAT_STATUE].flatMap((e) =>
-    e.loot!.names.map((n) => [n, e.model ?? e.flat!]),
-  ),
-);

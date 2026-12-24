@@ -868,7 +868,7 @@ const OUTFITS: Record<CatName, Outfit> = {
     );
   },
   fence: (b) => {
-    // Shirtsleeves, a plum pinstripe waistcoat, sleeve garters, a gold chain and a brown hat.
+    // Shirtsleeves, a plum pinstripe waistcoat, a gold chain and a brown hat.
     const { k, f } = b;
     trunk(b, { paint: 0xe6dfd0, seat: 0x2b2730 });
     jacket(b, {
@@ -881,13 +881,7 @@ const OUTFITS: Record<CatName, Outfit> = {
       out: 0.6,
     });
     buttons(b, [41.5, 39, 36.5, 34], 0, BRASS, 1.05, true);
-    sleeves(k, f, { paint: 0xe6dfd0, thick: 1.12, cuff: 0xf3efe4 });
-    for (const [s] of SIDES)
-      k.ring([s * (f.armX * 0.45 + f.elbow[0] * 0.55), 43.4, -0.3], 2.75, 0.4, {
-        paint: 0x7a2430,
-        bone: s > 0 ? 'armL' : 'armR',
-        turn: [Math.PI / 2, 0, s * 0.18],
-      });
+    sleeves(k, f, { paint: 0xcfc6b4, thick: 1.12, cuff: 0xe2dccb });
     trousers(k, f, { paint: 0x2b2730, thick: 1.1, shoe: 0x2a1c16, gloss: 0.9 });
     collar(b, 0xf3efe4);
     for (const [s] of SIDES)

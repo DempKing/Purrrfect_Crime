@@ -1,7 +1,7 @@
 """The loot pictures: every piece in art/LOOT_LIST.md, modeled from simple shapes and rendered alone on a
 clear background to art/models/loot_<name>.webp, for tools/prep-art.mjs. The words in a name pick the model.
 
-    python tools/plates/loot.py [--preview] [name ...]     # no names: everything without a hand-made picture
+    python tools/plates/loot.py [--preview] [name ...]     # no names: everything
 
 Things stand on z = 0, about two units across, and face the camera (-y)."""
 import math
@@ -159,7 +159,13 @@ def tube(points, r, m, taper=None):
     o = bpy.data.objects.new('t', d)
     bpy.context.collection.objects.link(o)
     d.materials.append(m)
-    return o
+    # As a mesh: a curve's own bounds are too wide to frame a picture by.
+    solid = bpy.data.objects.new('t', bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())))
+    for p in solid.data.polygons:
+        p.use_smooth = True
+    bpy.data.objects.remove(o)
+    bpy.context.collection.objects.link(solid)
+    return solid
 
 
 def blob(at, r, m, squash=(1, 1, 1), rot=(0, 0, 0)):
@@ -304,7 +310,7 @@ def marten():
 
 
 def scarab(m):
-    blob((0, 0, 0.32), 0.75, m, (0.85, 1.1, 0.45))
+    blob((0, 0, 0.32), 0.75, m, (0.95, 1.1, 0.5))
     blob((0, -0.85, 0.28), 0.36, m, (1.2, 0.8, 0.6))
     tube([(0, -0.55, 0.62), (0, 0.1, 0.68), (0, 0.8, 0.4)], 0.02, brass())
     ring((0, -1.25, 0.3), 0.2, 0.05, gold())
@@ -541,7 +547,7 @@ def sheets(name):
 
 
 def book(name):
-    c = next((c for r, c in (('nightclaw', 0x241630), ('moby', 0x1A3550), ('ledger', 0x24442C), ('logbook', 0x2A3A5A)) if r in name), 0x5E2318)
+    c = next((c for r, c in (('nightclaw', 0x1C1028), ('moby', 0x10263C), ('ledger', 0x14301C), ('logbook', 0x1C2844)) if r in name), 0x5E2318)
     lo = leather(c)
     box((0, 0, 0), (1.5, 2.0, 0.07), lo, 0.02, -0.35)
     box((0.02, 0, 0.07), (1.4, 1.9, 0.34), paper(0xE8DCC0), 0.01, -0.35)
@@ -982,9 +988,57 @@ def collar():
     coin((0, -0.86, 0.12), silver(), 0.3, (1.3, 0, 0))
 
 
-def sculpture(name):
-    if 'mold' in name:
-        return whale(gemstone(0xCFEBFA, 1.3))
+def fishbowl():
+    base(0.6, 0.14, gold())
+    lathe([(0.3, 0), (0.75, 0.2), (0.98, 0.7), (0.88, 1.2), (0.62, 1.5), (0.72, 1.6), (0.68, 1.6), (0.58, 1.5)], glass(0xCFE8F4, 0.16), (0, 0, 0.14))
+    lathe([(0, 0.05), (0.7, 0.2), (0.92, 0.7), (0.82, 1.15), (0, 1.15)], glass(0x58A8D0, 0.22), (0, 0, 0.14))
+    before = set(bpy.data.objects)
+    fish(metal(0xF0902A, 0.3), False)
+    for o in set(bpy.data.objects) - before:
+        o.scale = tuple(v * 0.42 for v in o.scale)
+        o.location = (o.location.x * 0.42, o.location.y * 0.42 - 0.2, o.location.z * 0.42 + 0.55)
+    for i in range(24):
+        blob((math.cos(i * 2.4) * 0.5 * (i % 5) / 5, math.sin(i * 2.4) * 0.5 * (i % 5) / 5, 0.28), 0.07, mat((0xC8B090, 0x8A98A8, 0xE0D8C8)[i % 3], 0.6))
+
+
+def catbed():
+    lathe([(0, 0), (0.95, 0), (1.1, 0.2), (1.05, 0.5), (0.85, 0.55), (0.72, 0.4), (0.7, 0.22), (0, 0.2)], velvet(0x34426E))
+    blob((0, -0.05, 0.28), 0.72, mat(0xD8CDB4, 0.95, bump=0.3, scale=20), (1, 1, 0.22))
+    kit.cloth(1.3, 1.0, mat(0x8A3A44, 0.95), (0.35, -0.75, 0.85), rot=0.3, folds=5, deep=0.09, gather=0.8)
+    blob((-0.35, 0.4, 0.55), 0.34, mat(0xEDE6D6, 0.9), (1.4, 0.8, 0.5), (0.3, 0, 0.4))
+
+
+def snowglobe():
+    base(0.85, 0.35, wood(0x3A2012))
+    ring((0, 0, 0.35), 0.72, 0.05, gold())
+    blob((0, 0, 1.12), 0.86, glass(0xDCEEFA, 0.14))
+    blob((0, 0, 0.55), 0.62, mat(0xEEF2FA, 0.8), (1, 1, 0.4))
+    for i in range(5):
+        cyl((0, 0, 0.7 + i * 0.16), 0.17 - i * 0.012, 0.165, mat(0xE8E4DA if i % 2 else 0xB02A2A, 0.5), r2=0.158 - i * 0.012)
+    cyl((0, 0, 1.5), 0.13, 0.08, mat(0x22242C, 0.5))
+    blob((0, 0, 1.62), 0.075, glow(0xFFE6A0, 8))
+    cyl((0, 0, 1.67), 0.12, 0.13, mat(0xB02A2A, 0.5), r2=0.01)
+    rnd = random.Random(5)
+    for _ in range(46):
+        a, e, q = rnd.random() * 6.28, rnd.uniform(-0.3, 1), rnd.uniform(0.4, 0.76)
+        blob((math.cos(a) * q * math.cos(e), math.sin(a) * q * math.cos(e), 1.12 + q * math.sin(e)), 0.018, mat(0xFFFFFF, 0.6))
+
+
+def ammonite():
+    m = mat(0xA07A52, 0.4, bump=0.25, scale=9, vary=0.5, color2=0x5A3E2A)
+    base(0.55, 0.14)
+    a, last = 0.0, None
+    while a < math.tau * 3.1:
+        r = 0.09 * math.exp(a * 0.125)
+        at = (math.cos(-a) * r, 0, 1.06 + math.sin(-a) * r)
+        blob(at, r * 0.36 + 0.02, m, (0.5, 0.95, 1.0), (0, a, 0))
+        a += 0.13
+    cyl((0, 0.1, 0.12), 0.04, 0.3, brass())
+
+
+def ready(name, height, **k):
+    """One of the furniture models."""
+    kit.model(name, (0, 0, 0), height=height, **k)
 
 
 # --- Paintings --------------------------------------------------------------------------------------------
@@ -1013,6 +1067,13 @@ def canvas(name):
 
 # --- Which is which ---------------------------------------------------------------------------------------
 MODELS = [
+    ('goldfish$', lambda n: fishbowl()),
+    ('cat_bed', lambda n: catbed()),
+    ('snow_globe', lambda n: snowglobe()),
+    ('ammonite', lambda n: ammonite()),
+    ('lantern', lambda n: ready('Lantern_01', 2, tint=0xFFD070)),
+    ('figurehead', lambda n: ready('gothic_statue', 2, tint=0xD8A878)),
+    ('caviar', lambda n: ready('wooden_crate_01', 1.4)),
     ('calling_card|dollar|ious|bonds|deeds|sealed_records', sheets),
     ('prized_possession|pearl_collar', lambda n: collar() if 'nightclaw' in n else pearls(n)),
     ('ledger|moby|logbook|memoirs', book),
@@ -1040,7 +1101,7 @@ MODELS = [
     ('bullion|gold_reserve', ingot),
     ('ball_of_yarn$', lambda n: yarn()),
     ('scratching', lambda n: post()),
-    ('stole', lambda n: stole()),
+    ('mink_stole', lambda n: stole()),
     ('banana', lambda n: banana()),
     ('whoopee', lambda n: cushion()),
     ('balloon', lambda n: balloon()),
@@ -1074,36 +1135,44 @@ MODELS = [
     ('diamond|emerald|star_of', gems),
     ('', lambda n: cat(stuff(n), stone('emerald') if 'jade' not in n else None)),
 ]
-# Pictures with an old hand-made file that a model takes over from.
-REPLACES = {'phantoms_mask', 'golden_death_mask_of_a_cat', 'papyrus_of_the_nine_lives', 'sapphire_bell', 'lot_7_a_very_old_mouse',
-    'lot_12_pearl_collar', 'lot_31_ruby_bell', 'the_clubs_cash_box', 'polo_trophy', 'star_chart_of_the_great_cat', 'smugglers_jade_cat',
-    'shipwreck_silver', 'barnacled_doubloons', 'sea_chart_of_the_fishbone_isles', 'the_founding_charter', 'silver_mouse_automaton',
-    'the_curators_pocket_watch', 'the_tsars_clockwork_mouse', 'crown_of_the_cat_pharaoh', 'portrait_of_a_gentleman_cat'}
+# What stands under the lamps (src/core/exhibits.ts) is a furniture model: here it is again, large.
+EXHIBITS = {
+    'marble_bust_01': ('marble_bust_of_a_distinguished_cat', 'marble_bust_of_the_founder', 'bust_of_a_forgotten_poet'),
+    'horse_statue_01': ('bronze_racehorse', 'little_bronze_stallion'),
+    'mantel_clock_01': ('gilt_mantel_clock', 'carriage_clock'),
+    'concrete_cat_statue': ('stone_cat_idol', 'temple_cat_figure'),
+    'lambis_shell': ('spider_conch_shell', 'giant_pink_conch'),
+    'Lantern_01': ('old_ships_lantern', 'lighthouse_keepers_lantern'),
+    'treasure_chest': ('sea_chest_of_trinkets', 'pirates_strongbox'),
+}
 
 
 def catalog():
-    out = []
+    out = [(n, 'exhibit') for names in EXHIBITS.values() for n in names]
     for line in open(os.path.join(kit.ROOT, 'art', 'LOOT_LIST.md')):
-        g = re.match(r'\| .+ \| (\w+) \| `loot_(\w+)\.webp` \| (\w+)', line)
+        g = re.match(r'\| .+ \| (\w+) \| `loot_(\w+)\.webp` \| ', line)
         if g:
-            out.append((g[2], g[1], g[3]))
+            out.append((g[2], g[1]))
     return out
 
 
 def frame_up():
     """The camera and lights, close enough that the thing just fills the picture."""
     bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in bpy.context.scene.objects if o.type in ('MESH', 'CURVE') for c in o.bound_box]
+    seen = bpy.context.evaluated_depsgraph_get()
+    solid = [o.evaluated_get(seen) for o in bpy.context.scene.objects if o.type in ('MESH', 'CURVE')]
+    pts = [o.matrix_world @ Vector(c) for o in solid for c in o.bound_box]
     mid = Vector([(min(p[i] for p in pts) + max(p[i] for p in pts)) / 2 for i in range(3)])
     d = Vector((-0.36, -1, 0.42)).normalized()
     side = Vector((-d.y, d.x, 0)).normalized()
     up = d.cross(side)
-    half = max(max(abs((p - mid).dot(side)), abs((p - mid).dot(up))) for p in pts)
-    far = half * 1.06 / math.tan(math.radians(12))
-    camera(tuple(mid + d * (far + half * 0.5)), tuple(mid), 24)
-    r = max(1.0, half)
+    r = max(1.0, max((p - mid).length for p in pts) * 0.8)
+    slope = math.tan(math.radians(12)) / 1.05
+    far = max((p - mid).dot(d) + max(abs((p - mid).dot(side)), abs((p - mid).dot(up))) / slope for p in pts)
+    camera(tuple(mid + d * far), tuple(mid), 24)
     light('AREA', tuple(mid + Vector((-2.6, -2.4, 3.4)) * r), 0xFFDDB0, 330 * r * r, 1.6 * r, tuple(mid))
     light('AREA', tuple(mid + Vector((3.4, -1.0, 1.6)) * r), 0x9FB6FF, 110 * r * r, 2.4 * r, tuple(mid))
+    light('AREA', tuple(mid + Vector((0.4, -4.2, 0.9)) * r), 0xFFF0DC, 90 * r * r, 3.2 * r, tuple(mid))
     light('AREA', tuple(mid + Vector((1.2, 3.4, 2.6)) * r), 0xB8C8FF, 260 * r * r, 1.4 * r, tuple(mid))
 
 
@@ -1111,14 +1180,14 @@ def main():
     args = [a for a in sys.argv[1:] if a != '--preview']
     preview = '--preview' in sys.argv
     kit.OUT = os.path.join(kit.ROOT, 'art', 'models')
-    for name, kind, now in catalog():
+    for name, kind in catalog():
         if args and name not in args:
             continue
-        if not args and now == 'painted' and name not in REPLACES:
-            continue
-        kit.reset((0.11, 0.12, 0.17))
+        kit.reset((0.2, 0.21, 0.27))
         if kind == 'painting' and not re.search('papyrus|star_chart|sea_chart|charter', name):
             canvas(name)
+        elif kind == 'exhibit':
+            ready(next(m for m, names in EXHIBITS.items() if name in names), 2)
         else:
             next(f for r, f in MODELS if re.search(r, name))(name)
         frame_up()
@@ -1128,4 +1197,5 @@ def main():
         print('done', name, flush=True)
 
 
-main()
+if __name__ == '__main__':
+    main()

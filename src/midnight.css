@@ -743,17 +743,15 @@ h2.section.district {
 }
 .job-art {
   position: relative;
-  height: 168px;
+  height: 176px;
   margin: 0 -16px 6px;
-  background: radial-gradient(ellipse at 50% 85%, rgba(255, 190, 90, 0.32), transparent 55%),
-    linear-gradient(180deg, #0e1124, #272e52);
+  background: #0c0f20;
 }
 .job-art > img {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 8px 0 4px;
-  object-fit: contain;
+  object-fit: cover;
 }
 .job-prize {
   position: absolute;
@@ -827,7 +825,7 @@ h2.section.district {
   background: linear-gradient(180deg, #0c0e1d, #171b30);
 }
 .job.locked .job-art > img {
-  filter: brightness(0) opacity(0.5);
+  filter: grayscale(0.9) brightness(0.35);
 }
 .job.locked h3 {
   color: var(--lav);
@@ -1027,6 +1025,155 @@ h2.section.district {
   border-color: var(--edge);
 }
 
+/* Its clues, on aged paper. */
+.board-title,
+.snap,
+.mug-card,
+.loot-strip,
+.facts-card,
+.rumor-card,
+.sticky-note {
+  background: linear-gradient(165deg, #f1e7d0, #ddcfb0);
+  color: #221a14;
+  border: 1px solid rgba(40, 26, 12, 0.35);
+  border-radius: 2px;
+}
+.board-title {
+  padding: 14px 40px 12px;
+  border: 1px solid #8a6a34;
+  outline: 1px solid #8a6a34;
+  outline-offset: -6px;
+}
+.tip-note {
+  background: linear-gradient(165deg, #ecd6cc, #d6b9ac);
+}
+.objective-note {
+  background: linear-gradient(165deg, #f0e2b4, #dcc88c);
+}
+.rumor-card {
+  background: linear-gradient(165deg, #e2dae8, #c5bace);
+}
+.card-label,
+.sticky-note b,
+.board .rumor b {
+  color: #6e2430;
+}
+.facts-card li b {
+  color: #6e2430;
+}
+.plan-card {
+  background: #17305c;
+  border: 1px solid rgba(200, 220, 255, 0.35);
+  border-radius: 2px;
+}
+.prize img,
+.mug-card img {
+  border: 0;
+}
+.prize img {
+  padding: 10px;
+}
+.prize img,
+.loot-strip img {
+  background: radial-gradient(ellipse at 50% 60%, #353c5e, #14172c);
+}
+.loot-strip img {
+  padding: 5px;
+}
+.board .pin {
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff3c8 0 1px, #d9a94e 3px, #7c5418 100%);
+}
+.strings path {
+  stroke: #9c2430;
+  stroke-width: 1.8;
+}
+
+/* --- The fence, in his alley -------------------------------------------------------------------------- */
+.alley {
+  background: #0a0c1a 50% 0 / max(100%, 760px) auto no-repeat;
+}
+.alley::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 8, 20, 0.1), rgba(10, 12, 26, 0.55) 340px, #0a0c1a 520px);
+}
+.booth::after {
+  display: none;
+}
+.stall {
+  margin-top: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.fence-row {
+  background: none;
+  min-height: 300px;
+  padding-inline: 0;
+}
+.fence-guy {
+  width: 290px;
+  margin: 0 -10px -4px -20px;
+  filter: drop-shadow(0 12px 24px rgba(3, 4, 14, 0.7));
+}
+.speech {
+  margin-bottom: 70px;
+  color: var(--cream);
+  background: rgba(10, 12, 26, 0.86);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+}
+.speech::before {
+  left: -17px;
+  border-right-color: rgba(10, 12, 26, 0.86);
+}
+.speech b {
+  color: var(--gold);
+}
+.sign {
+  top: 0;
+  right: 0;
+  transform: none;
+}
+.counter {
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 7px),
+    linear-gradient(180deg, #5b3a22, #38220f);
+  border: 0;
+  border-top: 3px solid #8a5f38;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 -10px 30px rgba(3, 4, 14, 0.5);
+}
+.ware {
+  background: radial-gradient(ellipse at 50% 35%, rgba(255, 226, 170, 0.16), rgba(8, 6, 10, 0.32));
+  border: 1px solid rgba(232, 192, 111, 0.22);
+  border-radius: 4px;
+  transform: none;
+}
+.prize-ware {
+  border-color: var(--gold);
+}
+.ware img {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+.price-tag {
+  background: #eadcb8;
+  border: 0;
+  transform: rotate(3deg);
+}
+.empty-counter {
+  color: #e9d9b8;
+}
+.till {
+  background: #22140a;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+}
+
 /* Telegrams come in under the toolbar, clear of the turn dock and the camera pad. */
 #toasts {
   top: 84px;
@@ -1049,6 +1196,15 @@ h2.section.district {
   }
 }
 @media (max-width: 700px) {
+  .fence-row {
+    min-height: 0;
+  }
+  .fence-guy {
+    width: 150px;
+  }
+  .speech {
+    margin-bottom: 24px;
+  }
   .hud-face {
     width: 42px;
     height: 42px;

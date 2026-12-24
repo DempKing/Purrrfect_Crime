@@ -173,10 +173,10 @@ export function displayCase(
   if (!taken && li >= 0) glow(g, foot.x, foot.y - 26, 30, 20, 0xffe6a8, 0.4);
   const pic = li >= 0 ? lootPicture(lootName(view, li)) : undefined;
   if (!taken && pic) {
-    const sp = project(view.proj, x + 0.5, y + 0.5, 34 + Math.sin(view.time * 1.6 + x) * 1.5);
+    const sp = project(view.proj, x + 0.5, y + 0.5, 32);
     const k = 30 / Math.max(pic.w, pic.h);
     g.setFillStyle({ color: 0xffffff, alpha: 1 });
-    g.texture(pic.tex, pic.tint, sp.x - (pic.w * k) / 2, sp.y - (pic.h * k) / 2, pic.w * k, pic.h * k);
+    g.texture(pic.tex, 0xffffff, sp.x - (pic.w * k) / 2, sp.y - (pic.h * k) / 2, pic.w * k, pic.h * k);
   } else if (!taken && li >= 0) {
     const sp = project(view.proj, x + 0.5, y + 0.5, 32);
     const col = LOOT_COLORS[li % LOOT_COLORS.length];
@@ -236,13 +236,13 @@ export function plinth(
   const pic = hasGem ? lootPicture(lootName(view, lootAt(view.lvl!, x, y))) : undefined;
   if (pic) {
     const k = 40 / Math.max(pic.w, pic.h);
-    const y0 = sp.y - (pic.h * k) / 2 - 6 + Math.sin(view.time * 1.4) * 2;
+    const y0 = sp.y - (pic.h * k) / 2 - 5;
     g.circle(sp.x, y0 + (pic.h * k) / 2, 26).fill({
       color: 0xfff3c4,
       alpha: 0.14 + Math.sin(view.time * 2) * 0.04,
     });
     g.setFillStyle({ color: 0xffffff, alpha: 1 });
-    g.texture(pic.tex, pic.tint, sp.x - (pic.w * k) / 2, y0, pic.w * k, pic.h * k);
+    g.texture(pic.tex, 0xffffff, sp.x - (pic.w * k) / 2, y0, pic.w * k, pic.h * k);
   } else if (hasGem) {
     const hue = [0x9fe8ff, 0xff9ff3, 0xb6ffb0, 0xffe39f][Math.floor(view.time * 2) % 4];
     g.circle(sp.x, sp.y, 20).fill({ color: hue, alpha: 0.2 });
